@@ -113,6 +113,15 @@ body.fm .menu-fab{display:none}.menu.open~.menu-fab{z-index:24}
 .chart-visual circle:hover,.chart-visual rect:hover,.chart-visual .chart-hit:focus{transform:scale(1.65);opacity:.88;outline:none}
 .chart-tip{position:fixed;z-index:80;left:50%;bottom:22px;transform:translateX(-50%);max-width:min(92vw,440px);background:var(--tx);color:var(--card);padding:10px 14px;border-radius:12px;box-shadow:var(--sh);font-size:13px;pointer-events:none;opacity:0;transition:opacity .18s}
 .chart-tip.on{opacity:1}.bank-chart-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.bank-chart-controls select{width:auto;min-width:125px;padding:8px 10px}
+/* App-wide section and chart controls */
+.panel-tools{display:flex;gap:5px;align-items:center;margin-left:auto;flex-shrink:0}
+.panel-tools button{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;padding:4px 8px;font-size:12px;cursor:pointer;line-height:1.4}
+.c.panel-collapsed>*:not(.panel-tools):not(:first-child){display:none!important}
+.c.panel-maximized{position:fixed!important;z-index:120;inset:10px!important;overflow:auto!important;margin:0!important;max-height:calc(100dvh - 20px);box-shadow:0 12px 60px #0006;border:1px solid var(--bd)}
+.c.panel-maximized .chart-visual{max-height:calc(100dvh - 180px)}
+body.panel-modal-open{overflow:hidden}
+.chart-visual [data-chart-detail],.chart-visual circle[title],.chart-visual rect[title]{cursor:pointer;touch-action:manipulation}
+
 @keyframes chartDraw{to{stroke-dashoffset:0}}
 @media(prefers-reduced-motion:reduce){.chart-visual path{animation:none;stroke-dasharray:none;stroke-dashoffset:0}.chart-visual *{transition:none}}
 
@@ -790,10 +799,24 @@ return`<div class="c"><h2>${y}, month by month <small>(income · spend · saved)
 function migrate(){delete S.mk;delete S.adj;delete S.mtd;S.loans.forEach(l=>{l.id??=uid();if(l.bal0===undefined){l.bal0=l.out;l.r=l.rate;l.from=l.from||cur}});const old={};S.cards.forEach((c,i)=>{if(!c.id){c.id=uid();old[i]=c.id}});S.inv.forEach(z=>{z.id??=uid()});
 for(const k in S.bills){const b=S.bills[k];for(const i in old)if(b[i]){b[old[i]]=b[i];delete b[i]}}
 for(const k in S.m){const x=S.m[k];if(!x.inc&&(x.s||x.o)){x.inc=[];if(x.s)x.inc.push({n:"Salary",a:x.s});if(x.o)x.inc.push({n:"Other income",a:x.o});delete x.s;delete x.o}}}
+function enhancePanels(){
+ document.querySelectorAll('#v .c').forEach(panel=>{
+  if(panel.dataset.panelEnhanced)return;panel.dataset.panelEnhanced='1';
+  const tools=document.createElement('div');tools.className='panel-tools';
+  const collapse=document.createElement('button');collapse.type='button';collapse.textContent='−';collapse.title='Minimize section';collapse.setAttribute('aria-label','Minimize section');
+  collapse.addEventListener('click',()=>{const on=panel.classList.toggle('panel-collapsed');collapse.textContent=on?'+':'−';collapse.title=on?'Expand section':'Minimize section';collapse.setAttribute('aria-label',collapse.title)});
+  const maximize=document.createElement('button');maximize.type='button';maximize.textContent='⛶';maximize.title='Maximize section';maximize.setAttribute('aria-label','Maximize section');
+  maximize.addEventListener('click',()=>{const on=panel.classList.toggle('panel-maximized');document.body.classList.toggle('panel-modal-open',!!document.querySelector('#v .panel-maximized'));maximize.textContent=on?'↙':'⛶';maximize.title=on?'Restore section':'Maximize section';maximize.setAttribute('aria-label',maximize.title)});
+  tools.append(collapse,maximize);panel.appendChild(tools);
+ });
+ document.querySelectorAll('#v svg circle[title],#v svg rect[title]').forEach(el=>{el.setAttribute('tabindex','0');el.setAttribute('role','button');if(!el.hasAttribute('data-chart-detail'))el.setAttribute('data-chart-detail',el.querySelector('title')?.textContent||'Chart value')});
+}
+const panelObserver=new MutationObserver(()=>enhancePanels());panelObserver.observe(document.getElementById('v'),{childList:true,subtree:true});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'){document.querySelectorAll('#v .panel-maximized').forEach(p=>{p.classList.remove('panel-maximized');const b=p.querySelector('.panel-tools button:last-child');if(b){b.textContent='⛶';b.title='Maximize section'}});document.body.classList.remove('panel-modal-open')}});
 document.addEventListener("click",e=>{const el=e.target.closest("[data-chart-detail],svg circle,svg rect");if(!el)return;const title=el.getAttribute("data-chart-detail")||el.querySelector("title")?.textContent||el.parentElement?.querySelector("title")?.textContent;if(!title)return;const tip=document.getElementById("chartTip");if(tip){tip.textContent=title;tip.classList.add("on");clearTimeout(window.__chartTipTimer);window.__chartTipTimer=setTimeout(()=>tip.classList.remove("on"),3200)}});
 document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-chart-detail]")){e.preventDefault();e.target.dispatchEvent(new MouseEvent("click",{bubbles:true}))}});
 const chartObserver=new MutationObserver(()=>document.querySelectorAll("#v svg").forEach(svg=>{if(!svg.classList.contains("chart-visual"))svg.classList.add("chart-visual")}));chartObserver.observe(document.getElementById("v"),{childList:true,subtree:true});
-async function boot(){sel();render();let local=null;try{local=JSON.parse(localStorage.getItem("mt")||"null")}catch(e){}
+async function boot(){sel();render();enhancePanels();let local=null;try{local=JSON.parse(localStorage.getItem("mt")||"null")}catch(e){}
 try{const to=new Promise((_,r)=>setTimeout(r,10000)),p=(async()=>{const u=await claude.use("user"),db=await claude.use("db");if(!u||!db)return;const id=await u.id();if(!id)return;ref=db.collection("data/users/"+id).doc("ledger");const s=await ref.get();if(s.exists){local=JSON.parse(s.data().s)}})();await Promise.race([p,to])}catch(e){}
 if(local)S=Object.assign(S,local);migrate();await login();if(!S.b.length)S.b=CATS.map(()=>"");$("#st").textContent=KEY?(sm||"Google Sheet sync is on"):ref?"Synced to your account":"Saved on this device only (sync is locked)";render()}
 boot();
