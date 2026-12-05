@@ -338,11 +338,32 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--ac)!importa
 
 .pg[data-view=ledger] .act select{width:auto;flex:1 1 150px;min-width:0}.pg[data-view=ledger] input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:var(--ac)}
 .pg[data-view=ledger] .exp-tbl{min-width:860px}.pg[data-view=ledger] .b.sm{padding:4px 9px;font-size:11.5px;margin-right:4px}
+
+/* ===== Minimal navigation: pill dock + compact sheet ===== */
+.menu-fab{display:none!important}
+.dock{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:24;transform:translateX(-50%);display:flex;align-items:center;gap:8px;height:44px;padding:0 14px 0 12px;border-radius:999px;border:1px solid var(--bd);color:var(--tx);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;background:color-mix(in srgb,var(--card) 78%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(16px);backdrop-filter:saturate(1.6) blur(16px);box-shadow:0 10px 28px -10px rgba(23,32,51,.35),0 1px 2px rgba(23,32,51,.08);transition:transform .35s cubic-bezier(.2,.75,.2,1),opacity .25s,box-shadow .2s}
+.dock:hover{box-shadow:0 14px 32px -10px rgba(23,32,51,.45)}.dock:active{transform:translateX(-50%) scale(.96)}
+.dock.hide{transform:translate(-50%,90px);opacity:0;pointer-events:none}
+.dk-ic{font-size:17px;line-height:1}.dk-chev{width:7px;height:7px;border-right:2px solid var(--mu);border-top:2px solid var(--mu);transform:translateY(2px) rotate(-45deg);transition:transform .25s}
+.menu.open~.dock .dk-chev{transform:translateY(-1px) rotate(135deg)}
+body.fm .dock{display:none}
+aside.menu{left:50%;right:auto;bottom:calc(70px + env(safe-area-inset-bottom,0px));width:min(400px,calc(100vw - 24px));max-height:min(74vh,560px);border-radius:24px;border:1px solid var(--bd);background:color-mix(in srgb,var(--card) 88%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(22px);backdrop-filter:saturate(1.6) blur(22px);box-shadow:0 30px 60px -20px rgba(23,32,51,.45);transform:translate(-50%,18px) scale(.96);transform-origin:50% 100%;opacity:0;transition:transform .32s cubic-bezier(.2,.75,.2,1),opacity .22s}
+aside.menu.open{transform:translate(-50%,0) scale(1);opacity:1}
+aside.menu .mh{padding:14px 16px 4px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}
+aside.menu #nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;padding:4px 12px 12px}
+aside.menu .mg{display:none}
+aside.menu .ni{flex-direction:column;justify-content:center;gap:4px;padding:11px 2px 9px;border-radius:16px;text-align:center;background:var(--soft);font-size:12px;border:1px solid transparent;min-width:0}
+aside.menu .ni span{width:auto;font-size:21px;line-height:1}aside.menu .ni em{font-style:normal;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+aside.menu .ni:hover{transform:translateY(-2px);background:color-mix(in srgb,var(--ac) 10%,var(--soft))}
+aside.menu .ni.on{background:color-mix(in srgb,var(--ac) 14%,var(--card));border-color:var(--ac);color:var(--ac)}
+aside.menu.open .ni{animation:pop .34s both;animation-delay:calc(var(--i,0)*28ms)}
+aside.menu .mf{gap:6px;padding:8px 12px 12px;border-top:1px solid var(--bd)}aside.menu .mf>*{flex:1 1 0;font-size:12px;padding:7px 4px;border-radius:12px}
+@media(prefers-reduced-motion:reduce){.dock,aside.menu{transition:none}aside.menu.open .ni{animation:none}}
 </style></head><body>
 <div class="scrim" id="scrim" onclick="requestMenuClose()"></div>
-<aside class="menu" id="menu"><div class="mh"><span>💰 Money Tracker</span><button class="ib" onclick="requestMenuClose()">✕</button></div><nav id="nav"></nav>
-<div class="mf"><button class="b ghost sm" onclick="exp()">⬇ Export backup</button><label class="b ghost sm" style="cursor:pointer;margin:0;text-align:center">⬆ Import backup<input type="file" accept=".json" style="display:none" onchange="imp(this)"></label><button class="b ghost sm" onclick="lockNow();menu(false)">🔒 Lock sync</button></div></aside>
-<button class="menu-fab" id="menuFab" onclick="menu(true)" aria-label="Open navigation menu"><span class="fab-icon">☰</span><span>Menu</span></button>
+<aside class="menu" id="menu"><div class="mh"><span>Go to</span><button class="ib" onclick="requestMenuClose()" aria-label="Close menu">✕</button></div><nav id="nav"></nav>
+<div class="mf"><button class="b ghost sm" onclick="exp()" title="Export backup">⬇ Backup</button><label class="b ghost sm" style="cursor:pointer;margin:0;text-align:center" title="Import backup">⬆ Import<input type="file" accept=".json" style="display:none" onchange="imp(this)"></label><button class="b ghost sm" onclick="lockNow();menu(false)" title="Lock sync">🔒 Lock</button></div></aside>
+<button class="dock" id="menuFab" onclick="menu(!$('#menu').classList.contains('open'))" aria-label="Open navigation menu" aria-expanded="false" aria-controls="menu"><span class="dk-ic" id="dkIc">🏠</span><span class="dk-t" id="dkT">Overview</span><span class="dk-chev" aria-hidden="true"></span></button>
 <div class="main"><header class="hd"><button class="ib" id="hb" onclick="hbClick()" aria-label="Back">←</button><div class="ht"><h1 id="ttl">Overview</h1><small id="st">Loading…</small></div><div class="hs"><button class="ib" onclick="refreshNow()" title="Refresh from the Sheet">🔄<i>Refresh</i></button><button class="ib pri" onclick="saveNow()" title="Save to the Sheet">💾<i>Save</i></button></div></header>
 <div class="ms" id="mstrip"><button class="ib" onclick="mv(-1)">◀</button><select id="ms"></select><select id="ys"></select><button class="ib" onclick="mv(1)">▶</button></div>
 <main id="v" class="pg"></main></div><div id="chartTip" class="chart-tip" role="status" aria-live="polite"></div>
@@ -659,7 +680,7 @@ return`<div class="c"><div class="r"><b>🎉 ${esc(e.name)} <small class="mu">${
 ${evItemsTable(e,ei)}
 <div class="act" style="margin-top:12px"><button class="b sm" onclick="openForm('evitem',${ei})">+ Add expense</button>${(EVCAT[e.type]&&!its.length)?`<button class="b sm ghost" onclick="addSuggested(${ei})">+ Add suggested ${esc(e.type)} items</button>`:""}</div>${e.notes?`<small class="mu">${esc(e.notes)}</small>`:""}</div>`}
 function evTotals(){if(!S.events.some(e=>!e.closed))return"";const t=S.events.filter(e=>!e.closed).reduce((a,e)=>{const s=evSum(e);return[a[0]+num(e.max),a[1]+s.tot,a[2]+s.paid,a[3]+s.rem]},[0,0,0,0]);return`<div class="c sumc"><h2>Active events</h2><div class="g"><div class="k">Max spend<b>${fm(t[0])}</b></div><div class="k">Total expense<b>${fm(t[1])}</b></div><div class="k">Paid so far<b>${fm(t[2])}</b></div><div class="k">Remaining to pay<b>${fm(t[3])}</b></div></div></div>`}
-const ICONS={home:"🏠",month:"✏️",budget:"🎯",bank:"🏦",cards:"💳",loans:"🏡",wealth:"📈",gold:"🪙",events:"🎉",sync:"☁️"};
+const ICONS={home:"🏠",month:"✏️",budget:"🎯",bank:"🏦",cards:"💳",loans:"🏡",wealth:"📈",gold:"🪙",events:"🎉",sync:"☁️",expenses:"🧮",ledger:"🧾"},SHORT={home:"Overview",month:"This month",bank:"Banks",cards:"Cards",loans:"Loans",ledger:"Ledger",wealth:"Invest",gold:"Gold & land",events:"Events",sync:"Sheet",expenses:"Expenses"};
 const GROUPS=[["Overview",["home","month"]],["Money",["bank","cards","loans","ledger"]],["Wealth",["wealth","gold"]],["More",["events","sync"]]];
 const MT=["home","month","cards","loans","bank","expenses","ledger"],FT={inv:"investment",gold:"gold or silver",prop:"property",loans:"loan",banks:"bank account",cards:"credit card",events:"event",evitem:"expense"},FN={inv:"addInv()",gold:"addGold()",prop:"addProp()",loans:"addLoan()",banks:"addBank()",cards:"addCard()",events:"addEvent()"};
 let pg=null,dv=null;
@@ -673,10 +694,12 @@ banks:()=>`<div class="f"><div><label>Name (e.g. HDFC Salary)</label><input id="
 events:()=>`<div class="f"><div><label>Event name</label><input id="evn" placeholder="e.g. Engagement"></div><div><label>Type</label><select id="evt">${EVT.map(x=>`<option>${x}</option>`).join("")}</select></div><div><label>Event date</label><input id="evd" type="date"></div><div><label>Venue / hospital / city</label><input id="evv"></div><div><label>Guests (approx.)</label><input id="evg" type="number"></div><div><label>Max spend (₹)</label><input id="evm" type="number"></div><div><label>Funds set aside / contributions (₹)</label><input id="evf" type="number"></div><div><label>Notes</label><input id="evo"></div></div>`,
 evitem:ei=>{const edt=ed.k=="evitem",F=(n,l,t)=>`<div><label>${l}</label><input id="${n}${ei}" type="${t||"text"}"></div>`;return`<p class="mu" style="margin:0 0 10px">${esc(S.events[ei].name)}</p><div class="f"><div><label>Category</label><select id="ecat${ei}">${catsFor(S.events[ei],edt?(S.events[ei].items[ed.ii]||{}).cat:null).map(x=>`<option>${x}</option>`).join("")}</select></div>${F("ev","Vendor / item")}${F("et","Total cost (₹)","number")}${edt?"":`<div style="grid-column:1/-1"><label>Payments made so far (optional): amount, date and bank for each</label><div id="eprows${ei}">${payFormRow(ei)}</div><button class="b sm ghost" type="button" style="margin-top:6px" onclick="addPayFormRow(${ei})">＋ Add another payment</button></div>`}${F("ef","Final settlement due","date")}${F("eno","Notes")}</div>`}
 };
-function menu(o){$("#menu").classList.toggle("open",o);$("#scrim").classList.toggle("on",o)}
+function menu(o){$("#menu").classList.toggle("open",o);$("#scrim").classList.toggle("on",o);const f=$("#menuFab");f.setAttribute("aria-expanded",o);f.classList.remove("hide");if(o){const t=$("#nav .ni.on")||$("#nav .ni");if(t)setTimeout(()=>t.focus({preventScroll:true}),60)}}
+addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#menu").classList.contains("open")){menu(false);$("#menuFab").focus()}});
+let lastY=0;addEventListener("scroll",()=>{const y=scrollY,f=$("#menuFab");if(!f||$("#menu").classList.contains("open"))return;if(y>lastY+8&&y>140)f.classList.add("hide");else if(y<lastY-6||y<60)f.classList.remove("hide");lastY=y},{passive:true});
 function requestMenuClose(){menu(false)}
 function hbClick(){if(pg)closeForm();else if(dv)closeDetail()}
-function drawMenu(){$("#nav").innerHTML=GROUPS.map(([g,ks])=>`<div class="mg">${g}</div>`+ks.map(k=>`<button class="ni ${k==tab&&!pg?"on":""}" onclick="go('${k}')"><span>${ICONS[k]}</span>${TABS[k]}</button>`).join("")).join("")}
+function drawMenu(){let n=0;$("#nav").innerHTML=GROUPS.map(([g,ks])=>`<div class="mg">${g}</div>`+ks.map(k=>`<button class="ni ${k==tab&&!pg?"on":""}" style="--i:${n++}" onclick="go('${k}')" ${k==tab&&!pg?'aria-current="page"':""}><span>${ICONS[k]||"📄"}</span><em>${SHORT[k]||TABS[k]}</em></button>`).join("")).join("");const ic=$("#dkIc"),tt=$("#dkT");if(ic){ic.textContent=ICONS[tab]||"📄";tt.textContent=SHORT[tab]||TABS[tab]||"Menu"}}
 function formPage(){const k=pg.k,x=pg.x,e=ed.k==k,fn=k=="evitem"?"addEvItem("+x+")":FN[k];
 return`<div class="fp"><div class="c">${FORMS[k](x)}</div><div class="fbar"><button class="b ghost" onclick="closeForm()">Cancel</button><button class="b" onclick="${fn}">${e?"Save changes":"Save"}</button></div></div>`}
 function go(k){tab=k;ed={};pg=null;dv=null;menu(false);render();window.scrollTo(0,0)}
