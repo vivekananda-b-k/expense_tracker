@@ -335,6 +335,9 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--ac)!importa
 .dlg-err{color:var(--neg);font-size:13px;margin-top:8px;font-weight:600}.dlg-act{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
 .dlg .linkb{background:none;border:0;color:var(--ac);font-weight:600;padding:0;margin-top:4px;cursor:pointer;font-size:12.5px}
 .pdfbtn.pri,.b.sm.pri{background:linear-gradient(135deg,var(--ac),#a855f7);color:#fff;border-color:transparent}
+
+.pg[data-view=ledger] .act select{width:auto;flex:1 1 150px;min-width:0}.pg[data-view=ledger] input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:var(--ac)}
+.pg[data-view=ledger] .exp-tbl{min-width:860px}.pg[data-view=ledger] .b.sm{padding:4px 9px;font-size:11.5px;margin-right:4px}
 </style></head><body>
 <div class="scrim" id="scrim" onclick="requestMenuClose()"></div>
 <aside class="menu" id="menu"><div class="mh"><span>💰 Money Tracker</span><button class="ib" onclick="requestMenuClose()">✕</button></div><nav id="nav"></nav>
@@ -346,7 +349,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--ac)!importa
 <script>
 const CATS=["Rent / housing","Groceries","Utilities & bills","Transport / fuel","Dining & shopping","Health & insurance","School fees / education","Subscriptions","Other"];
 const INV=["FD","RD","Mutual Fund","Stock","PPF","EPF","NPS","Gold"];
-const TABS={home:"Overview",month:"This month",cards:"Credit cards",wealth:"Investments",loans:"Loans",gold:"Gold, silver & property",bank:"Bank accounts",events:"Events",sync:"Google Sheet",expenses:"Expenses"};
+const TABS={home:"Overview",month:"This month",cards:"Credit cards",wealth:"Investments",loans:"Loans",gold:"Gold, silver & property",bank:"Bank accounts",events:"Events",sync:"Google Sheet",expenses:"Expenses",ledger:"Transactions"};
 let S={m:{},b:[],cb:0,cards:[],bills:{},inv:[],loans:[],gold:[],prop:[],gr:"",sr:"",ll:{},banks:[],bk:{},events:[]},cur=new Date().toISOString().slice(0,7),tab="month",ref=null,tm;
 const $=q=>document.querySelector(q),num=v=>parseFloat(v)||0;
 const fm=n=>(n<0?"-":"")+"₹"+Math.abs(Math.round(n||0)).toLocaleString("en-IN");
@@ -355,8 +358,8 @@ function node(p){let t,r;const a=p.split(".");if(a[0]=="m"){t=S.m[cur]??={};r=a.
 return{t,r}}
 function get(p){let{t,r}=node(p);for(const k of r){if(t==null)return"";t=t[k]}return t??""}
 function put(p,v){let{t,r}=node(p);r.forEach((k,i)=>{if(i==r.length-1)t[k]=v;else t=t[k]??=(isNaN(r[i+1])?{}:[])})}
-function monthExpenseParts(k){const cc=S.cards.reduce((a,c)=>a+num(((S.bills[k]||{})[c.id]||{}).s),0),emi=S.loans.reduce((a,l)=>{if(isCard(l.acct)||closedBefore(l,k))return a;const o=lrow(l,k);return a+(o?o.emi+o.x:0)},0),events=evPaidIn(k),metals=S.gold.reduce((a,g)=>a+((g.date||'').slice(0,7)===k&&!isCard(g.acct)?num(g.inv):0),0),property=S.prop.reduce((a,g)=>a+((g.date||g.pdt||'').slice(0,7)===k&&!isCard(g.acct)?num(g.buy):0),0),reconciled=(S.banks||[]).reduce((a,b)=>a+num((((S.bk||{})[b.id]||{})[k]||{}).recOut),0);return{cc,emi,events,metals,property,reconciled,total:cc+emi+events+metals+property+reconciled}}
-function mt(k){const x=S.m[k]||{},inc=(x.inc||[]).reduce((a,r)=>a+num(r.a),0),parts=monthExpenseParts(k),inv=S.inv.reduce((a,z)=>a+invAmt(x,z,k),0),expense=parts.total;
+function monthExpenseParts(k){const cc=S.cards.reduce((a,c)=>a+num(((S.bills[k]||{})[c.id]||{}).s),0),emi=S.loans.reduce((a,l)=>{if(isCard(l.acct)||closedBefore(l,k))return a;const o=lrow(l,k);return a+(o?o.emi+o.x:0)},0),events=evPaidIn(k),metals=S.gold.reduce((a,g)=>a+((g.date||'').slice(0,7)===k&&!isCard(g.acct)?num(g.inv):0),0),property=S.prop.reduce((a,g)=>a+((g.date||g.pdt||'').slice(0,7)===k&&!isCard(g.acct)?num(g.buy):0),0),reconciled=(S.banks||[]).reduce((a,b)=>a+num((((S.bk||{})[b.id]||{})[k]||{}).recOut),0),manual=ledgerManualExp(k);return{cc,emi,events,metals,property,reconciled,manual,total:cc+emi+events+metals+property+reconciled+manual}}
+function mt(k){const x=S.m[k]||{},inc=(x.inc||[]).reduce((a,r)=>a+num(r.a),0)+ledgerManualInc(k),parts=monthExpenseParts(k),inv=S.inv.reduce((a,z)=>a+invAmt(x,z,k),0),expense=parts.total;
 return{inc,e:expense,cat:0,emi:parts.emi,inv,cc:parts.cc,expenses:expense,expenseParts:parts,sur:inc-expense-inv,saved:inc-expense,rate:inc?(inc-expense)/inc:0}}
 function nxt(d){const n=new Date(),t0=new Date(n.getFullYear(),n.getMonth(),n.getDate());let t=new Date(n.getFullYear(),n.getMonth(),d);if(t<t0)t=new Date(n.getFullYear(),n.getMonth()+1,d);return{t,days:Math.round((t-t0)/864e5)}}
 const dt=t=>t.toLocaleDateString("en-IN",{day:"numeric",month:"short"});
@@ -519,8 +522,8 @@ for(const k of new Set(Object.keys(l).concat(Object.keys(r)))){const inL=k in l,
 if(inL&&inR)o[k]=m3(bb[k],l[k],r[k]);else if(inL){if(!(k in bb)||!eq(bb[k],l[k]))o[k]=l[k]}else{if(!(k in bb)||!eq(bb[k],r[k]))o[k]=r[k]}}return o}}
 return l}
 function setBase(o){BASE=cleanOf(o);try{localStorage.setItem("mt_base",JSON.stringify(BASE))}catch(e){}}
-function takeRemote(d){const ui=S.ui;Object.assign(S,d);S.ui=ui;delete S.dl;S._base=num(d._v);S._v=num(d._v);S._dirty=false;setBase(d);persistLocal()}
-function mergeRemote(d){if(!BASE){mergeIn(d);return}const M=m3(BASE,cleanOf(S),cleanOf(d)),ui=S.ui;for(const k of Object.keys(S))if(k[0]!="_"&&k!="ui"&&k!="dl"&&!(k in M))delete S[k];Object.assign(S,M);S.ui=ui}
+function takeRemote(d){LSIG="";const ui=S.ui;Object.assign(S,d);S.ui=ui;delete S.dl;S._base=num(d._v);S._v=num(d._v);S._dirty=false;setBase(d);persistLocal()}
+function mergeRemote(d){LSIG="";if(!BASE){mergeIn(d);return}const M=m3(BASE,cleanOf(S),cleanOf(d)),ui=S.ui;for(const k of Object.keys(S))if(k[0]!="_"&&k!="ui"&&k!="dl"&&!(k in M))delete S[k];Object.assign(S,M);S.ui=ui}
 function captureMonthlyHistory(){
   const k=cur, snap={date:new Date().toISOString(),investments:{},banks:{},loans:{},assets:{}};
   (S.inv||[]).forEach(x=>{snap.investments[x.id]={name:x.name||x.t||"Investment",type:x.t||"Other",value:Math.round(curVal(x)),invested:Math.round(costOf(x))}});
@@ -545,7 +548,7 @@ function captureInvestmentEntryHistory(){
   if(!last||signature(last)!==signature(snap))arr.push({...snap,at:new Date().toISOString()});
  });
 }
-function save(){captureMonthlyHistory();captureInvestmentEntryHistory();rev++;S._dirty=true;S._t=Date.now();persistLocal();clearTimeout(tm);$("#st").textContent="Saving…";tm=setTimeout(async()=>{$("#st").textContent=KEY?"Saved on this device. Syncing…":"Saved on this device only";if(KEY)await pushQ()},400)}
+function save(){captureMonthlyHistory();captureInvestmentEntryHistory();rev++;ledgerEnsure();S._dirty=true;S._t=Date.now();persistLocal();clearTimeout(tm);$("#st").textContent="Saving…";tm=setTimeout(async()=>{$("#st").textContent=KEY?"Saved on this device. Syncing…":"Saved on this device only";if(KEY)await pushQ()},400)}
 async function pull(){const c=syncCfg();if(!c.url||!c.key)return"";try{const g=await(await fetch(c.url+"?token="+encodeURIComponent(c.key))).json();if(!g.ok)throw new Error(g.error);
 if(!g.data){if(hasData())await pushQ();else sm="Connected. Nothing saved in the Sheet yet.";return"nodata"}
 const d=JSON.parse(g.data);
@@ -591,7 +594,9 @@ Loans:P(["Loan","Lender","Outstanding","Rate %","EMI"],S.loans.map(l=>{const o=l
 Banks:P(["Account","Type","Balance"],S.banks.map(b=>{const o=brow(b,nk);return[b.name,b.type||"",R(o?(o.act!==null?o.act:o.exp):b.op)]})),
 Gold_Silver_Property:P(["Item","Detail","Invested / buy price","Value now"],S.gold.map(x=>[x.name,num(x.g)+" g "+pl(x),R(x.inv),R(gv1(x))]).concat(S.prop.map(x=>[x.name,x.type||"",R(x.buy),R(x.val)]))),
 Events:P(["Event","Event date","Max spend","Category","Vendor","Total","Paid","Remaining","Final settlement due","Status"],evRows()),
-Card_bills:P(["Statement month","Card","Statement","Due date","Paid","Paid on"],payables().map(x=>[x.k,x.c.name,R(x.b.s),x.due,x.b.pd?"Yes":"No",x.b.pdt||x.b.pm||""]))}}
+Card_bills:P(["Statement month","Card","Statement","Due date","Paid","Paid on"],payables().map(x=>[x.k,x.c.name,R(x.b.s),x.due,x.b.pd?"Yes":"No",x.b.pdt||x.b.pm||""])),
+Ledger:P(["Entry ID","Date","Month","Direction","Amount","Account","To account","Type","Description","Source","Status","Version","Created","Last updated"],(S.ledger||[]).slice().sort((a,b)=>(a.d||"")<(b.d||"")?-1:1).map(e=>[e.id,e.d,e.m,e.dir==="in"?"In":"Out",Math.round(e.amt*100)/100,lname(e.acct),e.to?lname(e.to):"",e.kind,e.desc||"",e.src==="manual"?"Manual":"Automatic",e.st,e.ver,new Date(e.c).toISOString(),new Date(e.u).toISOString()])),
+Ledger_Log:P(["When","Entry ID","Action","Date","Amount","Account","Type","Description","What changed"],(S.ledgerLog||[]).map(h=>[new Date(h.t).toISOString(),h.eid,h.act,h.d,h.amt,lname(h.acct),h.kind,h.desc||"",h.why||""]))}}
 const EVT=["Wedding","Engagement","Pregnancy / Baby","Baby shower / Godh bharai","Naming ceremony","Birthday","Housewarming","Festival","Family function","Medical / Surgery","Education / Admission","Travel / Vacation","Corporate","Other"],EVC=["Venue","Catering","Decor","Photography","Clothes & jewellery","Invitations","Transport & stay","Entertainment","Gifts & return gifts","Priest / rituals","Miscellaneous"];
 const today=()=>new Date().toISOString().slice(0,10),fmtD=d=>d?new Date(d).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}):"-",dayDiff=d=>Math.round((new Date(d)-new Date(today()))/864e5);
 const evPays=it=>{const p=it.pay||[];if(p.length)return p;if(it.due&&num(it.total)&&it.due<=today())return[{d:it.due,a:num(it.total),auto:true}];return[]},evPaid=it=>evPays(it).reduce((a,p)=>a+num(p.a),0),evRem=it=>Math.max(0,num(it.total)-evPaid(it));
@@ -655,8 +660,8 @@ ${evItemsTable(e,ei)}
 <div class="act" style="margin-top:12px"><button class="b sm" onclick="openForm('evitem',${ei})">+ Add expense</button>${(EVCAT[e.type]&&!its.length)?`<button class="b sm ghost" onclick="addSuggested(${ei})">+ Add suggested ${esc(e.type)} items</button>`:""}</div>${e.notes?`<small class="mu">${esc(e.notes)}</small>`:""}</div>`}
 function evTotals(){if(!S.events.some(e=>!e.closed))return"";const t=S.events.filter(e=>!e.closed).reduce((a,e)=>{const s=evSum(e);return[a[0]+num(e.max),a[1]+s.tot,a[2]+s.paid,a[3]+s.rem]},[0,0,0,0]);return`<div class="c sumc"><h2>Active events</h2><div class="g"><div class="k">Max spend<b>${fm(t[0])}</b></div><div class="k">Total expense<b>${fm(t[1])}</b></div><div class="k">Paid so far<b>${fm(t[2])}</b></div><div class="k">Remaining to pay<b>${fm(t[3])}</b></div></div></div>`}
 const ICONS={home:"🏠",month:"✏️",budget:"🎯",bank:"🏦",cards:"💳",loans:"🏡",wealth:"📈",gold:"🪙",events:"🎉",sync:"☁️"};
-const GROUPS=[["Overview",["home","month"]],["Money",["bank","cards","loans"]],["Wealth",["wealth","gold"]],["More",["events","sync"]]];
-const MT=["home","month","cards","loans","bank","expenses"],FT={inv:"investment",gold:"gold or silver",prop:"property",loans:"loan",banks:"bank account",cards:"credit card",events:"event",evitem:"expense"},FN={inv:"addInv()",gold:"addGold()",prop:"addProp()",loans:"addLoan()",banks:"addBank()",cards:"addCard()",events:"addEvent()"};
+const GROUPS=[["Overview",["home","month"]],["Money",["bank","cards","loans","ledger"]],["Wealth",["wealth","gold"]],["More",["events","sync"]]];
+const MT=["home","month","cards","loans","bank","expenses","ledger"],FT={inv:"investment",gold:"gold or silver",prop:"property",loans:"loan",banks:"bank account",cards:"credit card",events:"event",evitem:"expense"},FN={inv:"addInv()",gold:"addGold()",prop:"addProp()",loans:"addLoan()",banks:"addBank()",cards:"addCard()",events:"addEvent()"};
 let pg=null,dv=null;
 const FORMS={
 inv:()=>`<div class="f"><div><label>Type</label><select id="it" onchange="tg()">${INV.map(x=>`<option>${x}</option>`).join("")}</select></div><div><label>Paid from account (default)</label><select id="iac">${accOpts("")}</select></div><div><label>Mode</label><select id="im2" onchange="tg()"><option>One-time</option><option>Monthly SIP</option></select></div><div><label>Name</label><input id="in"></div><div id="sx" style="display:none"><div><label>SIP amount / month (₹)</label><input id="sa" type="number"></div><div><label>SIP start month</label><input id="sm" type="month"></div></div><div><label>Invested</label><input id="ii" type="number"></div><div><label>Current value (FD and PPF: calculated automatically)</label><input id="iv" type="number"></div><div><label>Maturity date</label><input id="im" type="date"></div><div id="fdx" style="display:none"><div><label>Start / account opening date</label><input id="is" type="date"></div><div><label>Interest rate % p.a.</label><input id="ir" type="number" step="0.01"></div><div id="yy" class="f" style="grid-column:1/-1"><div><label>Yearly deposit (PPF), optional</label><input id="iy" type="number"></div><div><label>PPF balance as on (date)</label><input id="pbd" type="date"></div><div><label>PPF balance on that date (₹)</label><input id="pbv" type="number"></div></div></div><div id="mfx" style="display:none"><div><label>Find scheme by name</label><input id="mq" placeholder="e.g. Parag Parikh"><button class="b" type="button" style="margin-top:4px" onclick="mfSearch()">Search</button></div><div><label>Scheme</label><select id="msr" onchange="mfPick()"><option value="">Search first</option></select></div><div><label>Scheme code</label><input id="mc"></div><div><label>Units held</label><input id="mu" type="number" step="0.001"></div></div></div>`,
@@ -821,7 +826,7 @@ function isCard(id){return !!id&&S.cards.some(c=>c.id===id)}
 function srcName(id){if(!id)return "Cash / not specified";const b=S.banks.find(x=>x.id===id);if(b)return b.name;const c=S.cards.find(x=>x.id===id);return c?"💳 "+c.name:"Removed account"}
 function cardFrom(c){if(c.from)return c.from;let m=cur;Object.keys(S.bills).forEach(k=>{if((S.bills[k]||{})[c.id]&&k<m)m=k});return m}
 const cardChargeItems=(c,k)=>bankOutItems(c.id,k);
-const cardPayItems=(c,k)=>payables().filter(x=>x.c.id===c.id&&x.b.pd&&(x.b.pm||"")==k).map(x=>({k:"Bill payment",t:srcName(x.b.acct)+" · "+x.k+" statement",a:num(x.b.pa||x.b.s),d:x.b.pdt||k}));
+const cardPayItems=(c,k)=>ledgerMonth(k).filter(e=>e.to===c.id).map(e=>({k:e.ref?"Bill payment":(e.kind||"Payment"),t:srcName(e.acct)+(e.ref?" · "+e.ref+" statement":e.desc?" · "+e.desc:""),a:e.amt,d:e.d}));
 function crow(c,k){const f=cardFrom(c);if(ym(k)<ym(f))return null;const lg=(S.bk||{})[c.id]||{};let open=num(c.out),o=null;
 for(let n=ym(f);n<=ym(k);n++){const mk=ymk(n),g=lg[mk]||{},tr=num(((S.bills[mk]||{})[c.id]||{}).s),ot=num(g.o),pay=cardPayItems(c,mk).reduce((a,x)=>a+x.a,0);if(g.ob!==undefined&&g.ob!=="")open=num(g.ob);const exp=open+tr+ot-pay,act=g.c!==undefined&&g.c!==""?num(g.c):null;o={open,tracked:tr,other:ot,ch:tr+ot,pay,exp,act,diff:act===null?null:act-exp};open=act!==null?act:exp}return o}
 function ccBody(c){const o=crow(c,cur);if(!o)return '<p class="mu">Tracking for this card starts in '+esc(cardFrom(c))+'.</p>';
@@ -839,6 +844,7 @@ S.events.forEach(e=>(e.items||[]).forEach(it=>evPays(it).forEach(p=>{if((p.d||""
 S.gold.forEach(g=>{if((g.date||"").slice(0,7)===k)P(g.date,"Gold / silver",g.name,g.acct,g.inv)});
 S.prop.forEach(g=>{const d=g.date||g.pdt||"";if(d.slice(0,7)===k)P(d,"Property",g.name,g.acct,g.buy)});
 (S.banks||[]).forEach(b=>P(k,"Bank reconciliation","Unrecorded expense found at reconciliation",b.id,num((((S.bk||{})[b.id]||{})[k]||{}).recOut)));
+ledgerMonth(k).filter(e=>e.src==="manual"&&e.dir==="out"&&e.exp).forEach(e=>P(e.d,e.kind,e.desc||e.kind,e.acct,e.amt));
 R.forEach(r=>{r.counted=!!r.stmt||!isCard(r.acct);if(!r.counted)r.note="Tracked on card · for reference only, the card statement is what is counted"});
 return R.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0)}
 function expensesPage(){const rows=expenseRows(cur),t=mt(cur),f=expFilter,vis=rows.filter(r=>!f||(f==="cash"?!r.acct:r.acct===f)),sum=a=>a.reduce((n,r)=>n+r.amt,0),dfmt=d=>d.length>7?fmtD(d):MN[+d.slice(5)-1]+" "+d.slice(0,4);
@@ -856,14 +862,50 @@ async function payBill(k,id){const b=(S.bills[k]||{})[id];if(!b)return;const c=S
 function unpay(k,id){const b=(S.bills[k]||{})[id];if(!b)return;delete b.pd;delete b.pm;delete b.pdt;delete b.acct;save();render()}
 function addPay(ei,ii){addPayDraft(ei,ii)}
 async function settle(ei,ii){const it=S.events[ei].items[ii],rem=evRem(it),r=await askPay({title:"Final settlement",msg:"Records the remaining amount as paid.",amt:rem});if(!r)return;(it.pay??=[]).push({id:uid(),d:r.date,a:r.amt,acct:r.acct});(S.ui??={}).lastAcct=r.acct;evOpen[evKey(it,ei,ii)]=true;save();render()}
-function bankInItems(id,m){const L=[];const mo=S.m[m]||{};(mo.inc||[]).forEach(x=>{if(x.acct===id&&num(x.a)>0)L.push({k:"Income",t:x.n||"Income",a:num(x.a),d:m})});S.inv.forEach(z=>(z.cr||[]).forEach(c=>{if(c.acct===id&&(c.d||"").slice(0,7)===m&&num(c.a)>0)L.push({k:c.kind||"Investment proceeds",t:z.name,a:num(c.a),d:c.d})}));return L}
+/* ===== Transaction ledger: the system of record for every money movement =====
+   Each entry: {id,key,m,d,dir,amt,acct,to,kind,desc,src:auto|manual,st:posted|void,ver,c,u}
+   Auto entries are posted from the app's records and kept in step (edits/removals are logged).
+   Manual entries are added on the Ledger page. Bank, card and reconciliation logic read from here. */
+let LSIG="",LBY={},LBUSY=false;
+const lnow=()=>today().slice(0,7);
+const lname=id=>{if(!id)return "Cash / not specified";const b=S.banks.find(x=>x.id===id);if(b)return b.name;const c=S.cards.find(x=>x.id===id);return c?c.name+" (card)":"Removed account"};
+const LEXP=["Cash / UPI spend","Bank charge / fee","Other expense"],LINK=["Interest received","Refund","Other income"];
+function ledgerRange(){const now=lnow();let lo=now,hi=now;const A=(m,up)=>{if(typeof m==="string"&&/^\d{4}-\d{2}/.test(m)){m=m.slice(0,7);if(m<lo)lo=m;if(up&&m>hi)hi=m}};
+Object.keys(S.m||{}).forEach(k=>A(k));Object.keys(S.bills||{}).forEach(k=>A(k));S.banks.forEach(b=>A(b.from));S.loans.forEach(l=>A(l.from));
+S.inv.forEach(z=>(z.cr||[]).forEach(c=>A(c.d,1)));S.events.forEach(e=>(e.items||[]).forEach(it=>(it.pay||[]).forEach(p=>A(p.d,1))));S.gold.forEach(z=>A(z.date,1));S.prop.forEach(z=>A(z.date,1));
+const out=[];for(let n=Math.max(ym(lo),ym(now)-240);n<=Math.min(ym(hi),ym(now)+36);n++)out.push(ymk(n));return out}
+function ledgerDerive(m,post){const E=[],now=lnow(),mo=S.m[m]||{};
+const P=(key,d,dir,amt,acct,kind,desc,x)=>{amt=num(amt);if(amt>0)E.push({key,m,d:d||m,dir,amt,acct:acct||"",kind,desc:desc||"",...(x||{})})};
+(mo.inc||[]).forEach((x,i)=>P("inc|"+m+"|"+(x.id||i),m,"in",x.a,x.acct,"Income",x.n||"Income"));
+S.inv.forEach((z,zi)=>(z.cr||[]).forEach((c,ci)=>{if((c.d||"").slice(0,7)===m)P("cr|"+(c.id||(z.id||zi)+"|"+ci),c.d,"in",c.a,c.acct,c.kind||"Investment proceeds",z.name,{proc:1})}));
+payables().forEach(x=>{if(x.b.pd&&(x.b.pm||"")==m)P("cb|"+x.k+"|"+x.c.id,x.b.pdt||m,"out",x.b.pa||x.b.s,x.b.acct,"Card bill",x.c.name+" · "+x.k+" statement",{to:x.c.id,ref:x.k})});
+if(!post||m<=now)S.inv.forEach((z,zi)=>{const a0=(m<=now)?investmentAllocations(z,mo,m):[];a0.forEach((al,j)=>P("sip|"+(z.id||zi)+"|"+m+"|"+j,m,"out",al.amount,al.acct,"Investment",z.t+" · "+z.name,{sch:1}))});
+if(!post||m<=now)S.loans.forEach((l,li)=>{if(closedBefore(l,m))return;const o=lrow(l,m);if(o&&(o.emi+o.x)>0)P("emi|"+(l.id||li)+"|"+m,m,"out",o.emi+o.x,l.acct,o.pre?"Pre-EMI":"Loan EMI",l.name,{sch:1})});
+S.events.forEach((e,ei)=>(e.items||[]).forEach((it,ii)=>(it.pay||[]).forEach((p,pi)=>{if((p.d||"").slice(0,7)==m)P("ev|"+(p.id||(e.id||ei)+"|"+(it.id||ii)+"|"+pi),p.d,"out",p.a,p.acct,"Event",e.name+" · "+(it.vendor||it.cat))})));
+S.gold.forEach((z,i)=>{if((z.date||"").slice(0,7)==m)P("gold|"+(z.id||i),z.date,"out",z.inv,z.acct,"Gold / Silver",z.name)});
+S.prop.forEach((z,i)=>{if((z.date||"").slice(0,7)==m)P("prop|"+(z.id||i),z.date,"out",z.buy,z.acct,"Property",z.name)});
+return E}
+const LF_=["d","dir","amt","acct","to","kind","desc","m"],lsnap=e=>({d:e.d,dir:e.dir,amt:e.amt,acct:e.acct||"",to:e.to||"",kind:e.kind,desc:e.desc||"",st:e.st});
+function ldiff(a,b){const o=[];[["d","date"],["amt","amount"],["acct","account"],["dir","direction"],["kind","type"],["desc","description"],["st","status"]].forEach(([k,n])=>{if((a[k]||"")!==(b[k]||""))o.push(n+" "+(k==="acct"?lname(a[k])+" → "+lname(b[k]):(a[k]===undefined||a[k]===""?"-":a[k])+" → "+(b[k]||"-")))});return o.join("; ")}
+function llog(e,act,why,before){const LG=(S.ledgerLog??=[]);LG.push({id:e.id+"#"+e.ver+"#"+act,t:Date.now(),eid:e.id,act,d:e.d,amt:e.amt,acct:e.acct||"",kind:e.kind,desc:e.desc||"",why:why||(before?ldiff(before,lsnap(e)):"")})}
+function ledgerSync(){const L=(S.ledger??=[]),first=!S.ledgerStart;if(first)S.ledgerStart=new Date().toISOString();let ch=false;const ts=Date.now(),idx=new Map(),seen=new Set();
+L.forEach(e=>{if(e.src==="auto")idx.set(e.key,e)});
+ledgerRange().forEach(m=>ledgerDerive(m,true).forEach(d=>{if(seen.has(d.key))return;seen.add(d.key);const e=idx.get(d.key);
+ if(!e){const n={id:"L:"+d.key,...d,src:"auto",st:"posted",ver:1,c:ts,u:ts};L.push(n);idx.set(d.key,n);llog(n,first?"opening":"posted",first?"Existing record brought into the ledger":"");ch=true;return}
+ const diff=LF_.some(f=>(e[f]||"")!==(d[f]||"")),was=e.st;
+ if(diff||was==="void"){const b=lsnap(e);delete e.to;delete e.ref;delete e.proc;delete e.sch;Object.assign(e,d,{st:"posted",ver:e.ver+1,u:ts});llog(e,was==="void"?"restored":"edited","",b);ch=true}}));
+L.forEach(e=>{if(e.src==="auto"&&e.st==="posted"&&!seen.has(e.key)){const b=lsnap(e);e.st="void";e.ver++;e.u=ts;llog(e,"voided","Source record was removed or changed",b);ch=true}});
+return ch}
+function ledgerEnsure(){if(LBUSY)return;const sig=rev+"|"+(S._v||0)+"|"+(S._t||0)+"|"+lnow()+"|"+((S.ledger||[]).length)+"|"+S.inv.length+"|"+S.banks.length;if(sig===LSIG&&LBY)return;LBUSY=true;let ch=false;try{ch=ledgerSync()}finally{LBUSY=false}
+LBY={};(S.ledger||[]).forEach(e=>{if(e.st==="posted")(LBY[e.m]??=[]).push(e)});LSIG=rev+"|"+(S._v||0)+"|"+(S._t||0)+"|"+lnow()+"|"+((S.ledger||[]).length)+"|"+S.inv.length+"|"+S.banks.length;
+if(ch){S._dirty=true;S._t=Date.now();persistLocal();clearTimeout(ledgerEnsure.t);ledgerEnsure.t=setTimeout(()=>{if(typeof KEY!=="undefined"&&KEY)pushQ()},900)}}
+function ledgerMonth(m){ledgerEnsure();const base=LBY[m]||[];if(m<=lnow())return base;return base.concat(ledgerDerive(m,false).filter(e=>e.sch))}
+const lItem=e=>({k:e.kind,t:e.desc,a:e.amt,d:e.d,id:e.id,src:e.src});
+function bankInItems(id,m){return ledgerMonth(m).filter(e=>(e.dir==="in"&&e.acct===id)||(e.dir==="out"&&e.src==="manual"&&e.to===id&&!isCard(id))).map(e=>e.dir==="in"?lItem(e):{...lItem(e),t:(e.desc||"Transfer")+" · from "+lname(e.acct)})}
 function bankAutoIn(id,m){return bankInItems(id,m).reduce((a,x)=>a+x.a,0)}
-function bankOutItems(id,m){const L=[];
-payables().forEach(x=>{if(x.b.pd&&x.b.acct==id&&(x.b.pm||"")==m)L.push({k:"Card bill",t:x.c.name+" · "+x.k+" statement",a:num(x.b.pa||x.b.s),d:x.b.pdt||m})});
-const mo=S.m[m]||{};S.inv.forEach(z=>{const a0=(m<=today().slice(0,7))?investmentAllocations(z,mo,m):[];a0.forEach(al=>{if(al.amount>0&&al.acct===id)L.push({k:"Investment",t:z.t+" · "+z.name,a:al.amount,d:m})})});
-S.loans.forEach(l=>{if(!l.acct||l.acct!=id||closedBefore(l,m))return;const o=lrow(l,m);if(o&&(o.emi+o.x)>0)L.push({k:o.pre?"Pre-EMI":"Loan EMI",t:l.name,a:o.emi+o.x,d:m})});
-S.events.forEach(e=>(e.items||[]).forEach(it=>(it.pay||[]).forEach(p=>{if(p.acct==id&&(p.d||"").slice(0,7)==m)L.push({k:"Event",t:e.name+" · "+(it.vendor||it.cat),a:num(p.a),d:p.d})})));S.gold.forEach(z=>{if(z.acct===id&&(z.date||"").slice(0,7)==m&&num(z.inv)>0)L.push({k:"Gold / Silver",t:z.name,a:num(z.inv),d:z.date})});S.prop.forEach(z=>{if(z.acct===id&&(z.date||"").slice(0,7)==m&&num(z.buy)>0)L.push({k:"Property",t:z.name,a:num(z.buy),d:z.date})});return L}
-function unassigned(m){let a=0;const now=today().slice(0,7),mo=S.m[m]||{};(mo.inc||[]).forEach(x=>{if(!x.acct)a+=num(x.a)});payables().forEach(x=>{if(x.b.pd&&!x.b.acct&&(x.b.pm||"")==m)a+=num(x.b.pa||x.b.s)});if(m<=now)S.inv.forEach(z=>investmentAllocations(z,mo,m).forEach(al=>{if(al.amount>0&&!al.acct)a+=al.amount}));if(m<=now)S.loans.forEach(l=>{if(!l.acct){const o=lrow(l,m);if(o)a+=o.emi+o.x}});S.events.forEach(e=>(e.items||[]).forEach(it=>(it.pay||[]).forEach(p=>{if(!p.acct&&(p.d||"").slice(0,7)==m)a+=num(p.a)})));S.gold.forEach(z=>{if(!z.acct&&(z.date||"").slice(0,7)==m)a+=num(z.inv)});S.prop.forEach(z=>{if(!z.acct&&(z.date||"").slice(0,7)==m)a+=num(z.buy)});return a}
+function bankOutItems(id,m){return ledgerMonth(m).filter(e=>e.dir==="out"&&e.acct===id).map(lItem)}
+function unassigned(m){const now=lnow();return ledgerMonth(m).filter(e=>!e.acct&&!(m>now&&e.sch)).reduce((a,e)=>a+e.amt,0)}
+function ledgerManualExp(k){return ledgerMonth(k).filter(e=>e.src==="manual"&&e.dir==="out"&&e.exp&&!isCard(e.acct)).reduce((a,e)=>a+e.amt,0)}
 const bankAuto=(id,m)=>bankOutItems(id,m).reduce((a,x)=>a+x.a,0);
 function outList(b){const L=bankOutItems(b.id,cur),C=bankInItems(b.id,cur);return (L.length||C.length)?'<div style="margin-top:8px">'+(L.length?'<small class="mu">Payments made from this account in '+cur+'</small>':"")+L.map(x=>`<div class="r" style="padding:6px 0"><span>${esc(x.t)} <small class="mu">${esc(x.k)}${x.d&&x.d.length>7?" · "+fmtD(x.d):""}</small></span><b>${fm(x.a)}</b></div>`).join("")+(C.length?'<small class="mu">Money received in '+cur+'</small>'+C.map(x=>`<div class="r" style="padding:6px 0"><span>${esc(x.t)} <small class="mu">${esc(x.k)}${x.d&&x.d.length>7?" · "+fmtD(x.d):""}</small></span><b class="pos">${fm(x.a)}</b></div>`).join(""):"")+"</div>":'<small class="mu"><br>No tracked payments from this account this month.</small>'}
 const TRN=l=>(l.tr||[]).some(z=>num(z.a)>0&&z.d);
@@ -996,7 +1038,7 @@ d.addEventListener("click",e=>{const r=e.target.closest("[data-r]");if(r){if(r.d
 document.body.appendChild(d);upd()})}
 const bankPick=sel=>`<option value="">Select where it was credited…</option>${S.banks.map(b=>`<option value="${b.id}" ${b.id===sel?"selected":""}>${esc(b.name)}</option>`).join("")}<option value="cash">Cash / other (not in a bank account)</option>`;
 const dlgV=(d,k)=>d.querySelector(`[data-k="${k}"]`);
-function invProceeds(m,bankOnly){let a=0;S.inv.forEach(z=>(z.cr||[]).forEach(c=>{if((c.d||"").slice(0,7)===m&&(!bankOnly||c.acct))a+=num(c.a)}));return a}
+function invProceeds(m,bankOnly){return ledgerMonth(m).filter(e=>e.proc&&(!bankOnly||e.acct)).reduce((a,e)=>a+e.amt,0)}
 function addCredit(x,c){(x.cr??=[]).push({id:uid(),...c})}
 async function fdMature(i){const x=S.inv[i];if(!x||x.t!=="FD"||x.closed)return;const td=today(),mv=Math.round(fdMat(x)??curVal(x)),md=x.mat&&x.mat<=td?x.mat:td,bank=S.banks.some(b=>b.id===x.acct)?x.acct:"",early=x.mat&&x.mat>td;
 const v=await askDialog({title:"FD maturity · "+x.name,intro:(early?`<b class="wn">This FD matures on ${fmtD(x.mat)}.</b> Use this only if you are closing or renewing it early, and enter the amount you actually get. `:`Matured on ${fmtD(x.mat||td)}. `)+"Review or change anything below, then confirm.",
@@ -1024,6 +1066,48 @@ if(!v)return;const sv=Math.min(val,num(v.v)),su=held>0&&num(v.u)>0?Math.min(held
 addCredit(x,{d:v.d,a:num(v.p),acct,kind:full?"Full sale":"Partial sale",units:su||(held?Math.round(held*f*1e6)/1e6:0),cost,gain:num(v.p)-cost});
 if(full){x.units=held?"0":x.units;x.val="0";x.closed=true;x.closedAt=v.d}else{x.inv=String(Math.round((num(x.inv)-cost)*100)/100);x.val=String(Math.round((val-sv)*100)/100);if(held)x.units=String(Math.round((held-(su||held*f))*1e6)/1e6)}
 save();render()}
+
+/* ---- Transactions page (view, add, edit, void, history, CSV) ---- */
+let LF=null,LH={},LQ={acct:"",dir:"",src:"",v:false};
+const LKIND={Expense:LEXP,Income:LINK,Transfer:["Transfer","Credit card payment"]};
+const lmonthOf=d=>(d||"").slice(0,7);
+function ledgerManualInc(k){return ledgerMonth(k).filter(e=>e.src==="manual"&&e.dir==="in"&&e.inc).reduce((a,e)=>a+e.amt,0)}
+function ledgerRows(){ledgerEnsure();let L=(S.ledger||[]).filter(e=>e.m===cur);if(!LQ.v)L=L.filter(e=>e.st==="posted");
+ if(LQ.acct)L=L.filter(e=>(LQ.acct==="cash"?!e.acct:e.acct===LQ.acct)||e.to===LQ.acct);
+ if(LQ.dir==="in")L=L.filter(e=>e.dir==="in");if(LQ.dir==="out")L=L.filter(e=>e.dir==="out"&&!e.to);if(LQ.dir==="xfer")L=L.filter(e=>!!e.to);
+ if(LQ.src)L=L.filter(e=>e.src===LQ.src);return L.sort((a,b)=>(b.d||"")<(a.d||"")?-1:(b.d||"")>(a.d||"")?1:b.c-a.c)}
+function lfRead(){if(!LF)return;const g=i=>{const e=$("#"+i);return e?e.value:undefined};["t","k","d","a","acct","to","desc"].forEach(f=>{const v=g("lf_"+f);if(v!==undefined)LF[f]=v})}
+function lfOpen(id){const e=id?(S.ledger||[]).find(x=>x.id===id):null;LF=e?{id:e.id,t:e.kind==="Transfer"||e.kind==="Credit card payment"||e.to?"Transfer":e.dir==="in"?"Income":"Expense",k:e.kind,d:e.d,a:String(e.amt),acct:e.acct||"",to:e.to||"",desc:e.desc||""}:{t:"Expense",k:LEXP[0],d:today(),a:"",acct:"",to:"",desc:""};render();window.scrollTo(0,0)}
+function lfType(){lfRead();LF.k=LKIND[LF.t][0];if(LF.t!=="Transfer")LF.to="";render()}
+function lfSave(){lfRead();const f=LF,amt=num(f.a),err=m=>{const e=$("#lf_err");if(e)e.textContent=m};
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(f.d||""))return err("Choose a date.");if(amt<=0)return err("Enter an amount above zero.");
+ if(f.t!=="Expense"&&!f.acct)return err(f.t==="Income"?"Choose the bank account the money was credited to.":"Choose the account the money moved from.");
+ if(f.t==="Transfer"){if(!f.to)return err("Choose the account the money moved to.");if(f.to===f.acct)return err("From and to accounts must be different.");if(isCard(f.acct))return err("Money can only be moved from a bank account.")}
+ if(f.t==="Income"&&isCard(f.acct))return err("Income can only be credited to a bank account.");
+ const dir=f.t==="Income"?"in":"out",ts=Date.now(),L=(S.ledger??=[]),base={d:f.d,m:lmonthOf(f.d),dir,amt,acct:f.acct||"",to:f.t==="Transfer"?f.to:"",kind:f.k,desc:f.desc.trim(),exp:f.t==="Expense",inc:f.t==="Income"};
+ if(f.id){const e=L.find(x=>x.id===f.id);if(!e)return;const b=lsnap(e);Object.keys(base).forEach(k=>{if(base[k]===""||base[k]===false)delete e[k]});Object.assign(e,base,{ver:e.ver+1,u:ts});if(!base.to)delete e.to;llog(e,"edited","",b)}
+ else{const e={id:"M:"+uid(),key:"",...base,src:"manual",st:"posted",ver:1,c:ts,u:ts};L.push(e);llog(e,"posted","Added manually")}
+ LF=null;save();render()}
+async function lfVoid(id,restore){const e=(S.ledger||[]).find(x=>x.id===id);if(!e||e.src!=="manual")return;
+ if(!restore&&!(await sipConfirm("Void this entry?",`${e.kind} of ${fm(e.amt)} on ${fmtD(e.d)} will stop counting in balances and totals. It stays in the history and can be restored.`,"Void entry","Keep")))return;
+ const b=lsnap(e);e.st=restore?"posted":"void";e.ver++;e.u=Date.now();llog(e,restore?"restored":"voided","",b);save();render()}
+function lfCsv(){ledgerEnsure();const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"',H=["Entry ID","Date","Direction","Amount","Account","To account","Type","Description","Source","Status","Version"];
+ const rows=(S.ledger||[]).slice().sort((a,b)=>(a.d||"")<(b.d||"")?-1:1).map(e=>[e.id,e.d,e.dir==="in"?"In":"Out",e.amt,lname(e.acct),e.to?lname(e.to):"",e.kind,e.desc||"",e.src==="manual"?"Manual":"Automatic",e.st,e.ver]);
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([[H].concat(rows).map(r=>r.map(q).join(",")).join("\n")],{type:"text/csv"}));a.download="transactions.csv";document.body.appendChild(a);a.click();a.remove()}
+function ledgerForm(){const f=LF;if(!f)return"";const opt=(a,sel)=>a.map(x=>`<option ${x===sel?"selected":""}>${esc(x)}</option>`).join("");
+ const acc=(sel,cards,blank)=>`<option value="">${blank}</option>`+S.banks.map(b=>`<option value="${b.id}" ${b.id===sel?"selected":""}>${esc(b.name)}</option>`).join("")+(cards?S.cards.map(c=>`<option value="${c.id}" ${c.id===sel?"selected":""}>💳 ${esc(c.name)}</option>`).join(""):"");
+ return `<section class="c"><h2>${f.id?"Edit entry":"Add an entry"}</h2><div class="f"><div><label>Type</label><select id="lf_t" onchange="lfType()">${opt(["Expense","Income","Transfer"],f.t)}</select></div><div><label>Category</label><select id="lf_k">${opt(LKIND[f.t],f.k)}</select></div><div><label>Date</label><input id="lf_d" type="date" value="${esc(f.d)}"></div><div><label>Amount (₹)</label><input id="lf_a" type="number" inputmode="decimal" min="0" value="${esc(f.a)}" placeholder="0"></div>
+ <div><label>${f.t==="Income"?"Credited to":f.t==="Transfer"?"Moved from":"Paid from"}</label><select id="lf_acct">${acc(f.acct,f.t==="Expense",f.t==="Expense"?"Cash / not specified":"Choose account")}</select></div>${f.t==="Transfer"?`<div><label>Moved to</label><select id="lf_to">${acc(f.to,true,"Choose account")}</select></div>`:""}<div style="grid-column:1/-1"><label>Description</label><input id="lf_desc" value="${esc(f.desc)}" placeholder="What was this for?"></div></div><small id="lf_err" class="neg"></small><div class="act" style="margin-top:10px"><button class="b" onclick="lfSave()">${f.id?"Save changes":"Add entry"}</button><button class="b ghost" onclick="LF=null;render()">Cancel</button></div><small class="mu">${f.t==="Transfer"?"Moving money to a credit card lowers that card's outstanding balance. It is not counted as an expense.":f.t==="Expense"?"Counted in this month's expenses. Spends on a credit card are tracked on the card only.":"Counted as income and credited to the bank account."}</small></section>`}
+function ledgerHist(e){const H=(S.ledgerLog||[]).filter(x=>x.eid===e.id).sort((a,b)=>b.t-a.t);return `<tr><td colspan="8" style="background:var(--soft)"><b style="font-size:12px">History of this entry</b>${H.map(h=>`<div class="r" style="padding:5px 0"><span>${new Date(h.t).toLocaleString("en-IN",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})} · <b>${esc(h.act)}</b> ${esc(h.why||"")}</span></div>`).join("")||'<small class="mu">No history yet.</small>'}</td></tr>`}
+function ledgerPage(){const rows=ledgerRows(),P=rows.filter(e=>e.st==="posted"),sum=a=>a.reduce((n,e)=>n+e.amt,0),inn=sum(P.filter(e=>e.dir==="in")),out=sum(P.filter(e=>e.dir==="out"&&!e.to)),mv=sum(P.filter(e=>e.to));
+ const src=[{id:"cash",n:"Cash / not specified"},...S.banks.map(b=>({id:b.id,n:b.name})),...S.cards.map(c=>({id:c.id,n:"💳 "+c.name}))];
+ const sel=(k,o)=>`<select aria-label="Filter" onchange="LQ.${k}=this.value;render()">${o.map(([v,t])=>`<option value="${v}" ${LQ[k]===v?"selected":""}>${esc(t)}</option>`).join("")}</select>`;
+ return `<div class="act"><button class="b" onclick="lfOpen()">+ Add entry</button><button class="b ghost" onclick="lfCsv()">⬇ Export CSV</button></div>${ledgerForm()}
+<section class="c sumc"><h2>${MN[+cur.slice(5)-1]} ${cur.slice(0,4)} transactions</h2><div class="g"><div class="k">Money in<b>${fm(inn)}</b></div><div class="k">Money out<b>${fm(out)}</b></div><div class="k">Moved between accounts<b>${fm(mv)}</b><small>transfers and card bill payments</small></div><div class="k">Entries<b>${P.length}</b></div></div></section>
+<section class="c"><div class="r"><h2 style="margin:0">All transactions</h2><label style="display:flex;gap:6px;align-items:center;font-size:12px"><input type="checkbox" ${LQ.v?"checked":""} onchange="LQ.v=this.checked;render()"> Show voided</label></div>
+<div class="act" style="margin:8px 0">${sel("acct",[["","All accounts"],...src.map(a=>[a.id,a.n])])}${sel("dir",[["","In and out"],["in","Money in"],["out","Money out"],["xfer","Transfers"]])}${sel("src",[["","Automatic and manual"],["auto","Automatic"],["manual","Manual"]])}</div>
+<div class="exp-wrap"><table class="exp-tbl"><tr><th>Date</th><th>Description</th><th>Type</th><th>Account</th><th class="n">In</th><th class="n">Out</th><th>Source</th><th></th></tr>${rows.map(e=>`<tr class="${e.st==="void"?"mu":""}"><td>${fmtD(e.d)}</td><td>${esc(e.desc||e.kind)}${e.st==="void"?' <small class="neg">void</small>':""}</td><td>${esc(e.kind)}</td><td>${esc(lname(e.acct))}${e.to?" → "+esc(lname(e.to)):""}</td><td class="n pos">${e.dir==="in"?fm(e.amt):""}</td><td class="n">${e.dir==="out"?fm(e.amt):""}</td><td><small class="mu">${e.src==="manual"?"Manual":"Automatic"} · v${e.ver}</small></td><td style="white-space:nowrap"><button class="b sm ghost" onclick="LH['${e.id}']=!LH['${e.id}'];render()">History</button>${e.src==="manual"?(e.st==="posted"?`<button class="b sm ghost" onclick="lfOpen('${e.id}')">Edit</button><button class="b sm ghost" onclick="lfVoid('${e.id}')">Void</button>`:`<button class="b sm ghost" onclick="lfVoid('${e.id}',1)">Restore</button>`):""}</td></tr>${LH[e.id]?ledgerHist(e):""}`).join("")||'<tr><td colspan="8" class="mu">No transactions for this month and filter.</td></tr>'}</table></div>
+<small class="mu">Automatic entries are posted from your income, card bills, events, loans, SIPs, investment proceeds, gold and property. Change them where you recorded them and the change is logged here. Manual entries can be edited or voided here.</small></section>`}
 let lastView="";
 function enterFx(key){const v=$("#v");[...v.children].forEach((e,i)=>e.style.setProperty("--i",Math.min(i,9)));if(key===lastView)return;lastView=key;v.classList.remove("enter");void v.offsetWidth;v.classList.add("enter");clearTimeout(enterFx.t);enterFx.t=setTimeout(()=>v.classList.remove("enter"),1100);
  if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;v.querySelectorAll("[data-count]").forEach(el=>{const to=Number(el.dataset.count)||0,t0=performance.now(),D=800;const step=n=>{const p=Math.min(1,(n-t0)/D),e=1-Math.pow(1-p,3);el.textContent=fm(to*e);if(p<1)requestAnimationFrame(step);else el.textContent=fm(to)};requestAnimationFrame(step)})}
@@ -1049,6 +1133,7 @@ return`<section class="hero"><div class="hero-top"><span>Net worth</span><span c
 ${ccSection()}<div id="assetTrend">${assetTrendCard()}</div>${assetsCard()}${invCard()}${yearTable()}`},
 month(){const t=mt(cur);return`<section class="mhero" id="monthKpis">${monthKpisHtml(t)}</section>${monthFlowChart(cur)}${incBlock()}${spendBlock()}<div class="c month-result" id="live"></div>`},
 expenses(){return expensesPage()},
+ledger(){return ledgerPage()},
 cards(){return`${cardsHero()}<div class="act"><button class="b" onclick="openForm('cards')">+ Add card</button></div>
 ${S.cards.map((c,i)=>{const s=nxt(num(c.st)),d=nxt(num(c.due)),u=num(c.lim)?Math.round(num(c.out)/num(c.lim)*100):0;
 return`<div class="c"><div class="r"><b>💳 ${esc(c.name)}</b><span><button class="x" style="color:var(--ac)" onclick="editItem('cards',${i})">✎</button><button class="x" onclick="del('cards',${i})">×</button></span></div>
