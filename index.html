@@ -401,7 +401,7 @@ const dt=t=>t.toLocaleDateString("en-IN",{day:"numeric",month:"short"});
 function inp(p,l,type="number",ph="0"){return`<div><label>${l}</label><input data-p="${p}" type="${type}" inputmode="${type=="number"?"decimal":"text"}" placeholder="${ph}" value="${esc(get(p))}"></div>`}
 const row=(a,b,c="")=>`<div class="r"><span>${a}</span><b class="${c}">${b}</b></div>`;
 function incBlock(){const r=(S.m[cur]||{}).inc||[],ns=[...new Set(Object.values(S.m).flatMap(x=>(x.inc||[]).map(i=>i.n)).filter(Boolean))];
-return`<section class="c month-entry month-income-card"><div class="month-sec-head"><div><h2>Income</h2><span class="mu">Record each income and where it was credited</span></div><button class="b sm ghost" onclick="addInc()">＋ Add income</button></div><datalist id="nm">${ns.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>${r.map((x,i)=>`<div class="month-income-row"><div class="month-income-main"><input class="nm" list="nm" data-p="m.inc.${i}.n" value="${esc(x.n)}" placeholder="Income source / person" aria-label="Income source"><input class="am" data-p="m.inc.${i}.a" type="number" inputmode="decimal" placeholder="Amount (₹)" value="${esc(x.a)}" aria-label="Income amount"><button class="x" onclick="delInc(${i})" aria-label="Remove income">×</button></div><div class="month-income-account"><label>Date credited (optional)</label><input type="date" data-p="m.inc.${i}.d" value="${esc(x.d||"")}" min="${cur}-01" max="${cur}-31" aria-label="Date income was credited"><label>Credited to bank account</label><select data-p="m.inc.${i}.acct" aria-label="Income credited to">${accOpts(x.acct||"",1)}</select></div></div>`).join("")||'<p class="mu month-empty">No income added. Select “Add income” to record salary or other credits.</p>'}</section>`}
+return`<section class="c month-entry month-income-card"><div class="month-sec-head"><div><h2>Income</h2><span class="mu">Enter income, date credited and receiving account in separate columns.</span></div><button class="b sm ghost" onclick="addInc()">＋ Add income</button></div><datalist id="nm">${ns.map(n=>`<option value="${esc(n)}">`).join("")}</datalist><div class="month-table-wrap"><table class="month-simple-table month-income-table"><thead><tr><th>Income source</th><th>Amount</th><th>Date</th><th>Account</th><th></th></tr></thead><tbody>${r.map((x,i)=>`<tr><td><input class="nm" list="nm" data-p="m.inc.${i}.n" value="${esc(x.n)}" placeholder="e.g. Salary" aria-label="Income source"></td><td><input class="am" data-p="m.inc.${i}.a" type="number" inputmode="decimal" placeholder="Amount ₹" value="${esc(x.a)}" aria-label="Income amount"></td><td><input type="date" data-p="m.inc.${i}.d" value="${esc(x.d||"")}" min="${cur}-01" max="${cur}-31" aria-label="Date income was credited"></td><td><select data-p="m.inc.${i}.acct" aria-label="Income credited to">${accOpts(x.acct||"",1)}</select></td><td><button class="x" onclick="delInc(${i})" aria-label="Remove income">×</button></td></tr>`).join("")||'<tr><td colspan="5" class="mu month-empty">No income added yet.</td></tr>'}</tbody></table></div></section>`}
 function spendBlock(){
 const none=t=>`<p class="mu month-empty">${t}</p>`;
 const cardRows=S.cards.map(c=>{
@@ -411,9 +411,9 @@ const cardRows=S.cards.map(c=>{
   return `<span class="cc-inline-item"><b>${esc(x.k)}</b> ${fm(x.b.pa||x.b.s)} · Due ${fmtD(x.due)} · ${paid?'<span class="pos">Paid '+fmtD(x.b.pdt||x.b.pm)+'</span>':'<span class="wn">Unpaid</span>'} ${paid?`<button class="x" style="font-size:12px" onclick="unpay('${x.k}','${c.id}')">Undo</button>`:`<button class="b sm" onclick="payBill('${x.k}','${c.id}')">Paid</button>`}</span>`;
  }).join('');
  const paidThis=bills.filter(x=>x.b.pd&&x.b.pm===cur).reduce((a,x)=>a+num(x.b.pa||x.b.s),0);
- return `<div class="month-card-row"><div class="month-card-main"><b>${esc(c.name)}</b><input data-p="bill.${c.id}.s" type="number" inputmode="decimal" placeholder="This month statement ₹" value="${esc(get("bill."+c.id+".s"))}" aria-label="${esc(c.name)} statement bill"></div><div class="month-card-detail">${details||'<span class="mu">No statements recorded yet.</span>'}<small class="mu">Paid this month: ${fm(paidThis)}</small></div></div>`;
+ return `<tr><td><b>${esc(c.name)}</b></td><td><input data-p="bill.${c.id}.s" type="number" inputmode="decimal" placeholder="Statement ₹" value="${esc(get("bill."+c.id+".s"))}" aria-label="${esc(c.name)} statement bill"></td><td><span class="month-card-paid">${fm(paidThis)}</span></td><td>${details?`<details class="month-card-more"><summary>View / update</summary><div class="month-card-detail">${details}</div></details>`:'<span class="mu">No payment yet</span>'}</td></tr>`;
 }).join('');
-return `<section class="c month-entry"><div class="month-sec-head"><h2>Credit card bills</h2><span class="mu">Statement, due date and payment status</span></div>${cardRows||none("Add a card in the Credit cards tab first.")}</section><section class="c month-entry"><div class="month-sec-head"><h2>Investments this month</h2><span class="mu">SIPs fill in automatically</span></div><div class="month-invest-grid">${invRows()}</div></section>`
+return `<section class="c month-entry"><div class="month-sec-head"><div><h2>Credit card bills</h2><span class="mu">Statement amount and payment summary</span></div></div><div class="month-table-wrap"><table class="month-simple-table month-credit-table"><thead><tr><th>Credit card</th><th>Statement amount</th><th>Paid this month</th><th>Payment</th></tr></thead><tbody>${cardRows||`<tr><td colspan="4">${none("Add a card in the Credit cards tab first.")}</td></tr>`}</tbody></table></div></section><section class="c month-entry"><div class="month-sec-head"><h2>Investments this month</h2><span class="mu">SIPs fill in automatically</span></div><div class="month-invest-grid">${invRows()}</div></section>`
 }
 function goldVal(){return S.gold.reduce((a,x)=>a+gv1(x),0)}
 function gv1(x){const k=num(x.k)||24;return k>100?num(x.g)*k/999*num(S.sr):num(x.g)*k/24*num(S.gr)}
@@ -1556,3 +1556,46 @@ try{const to=new Promise((_,r)=>setTimeout(r,10000)),p=(async()=>{const u=await 
 if(local)S=Object.assign(S,local);BOOTED=true;migrate();await login();if(!S.b.length)S.b=CATS.map(()=>"");$("#st").textContent=KEY?(sm||"Google Sheet sync is on"):ref?"Synced to your account":"Saved on this device only (sync is locked)";render()}
 boot();
 </script></body></html>
+
+<style>
+/* Minimal This Month income and credit-card rows */
+.month-income-simple{display:block;padding:8px 0;border-top:1px solid var(--bd)}
+.month-income-simple .month-income-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,.55fr) 28px;gap:8px;align-items:center}
+.month-income-simple .month-income-main input{min-height:38px;padding:7px 10px;font-size:14px}
+.month-income-more,.month-card-more{margin-top:5px;border:0!important;padding:0!important}
+.month-income-more summary,.month-card-more summary{display:inline-block;color:var(--mu);font-size:11px;font-weight:500;cursor:pointer}
+.month-income-more[open] .month-income-account{display:grid;grid-template-columns:95px minmax(0,1fr);gap:7px 9px;align-items:center;margin-top:8px}
+.month-income-more[open] .month-income-account label{margin:0}
+.month-income-more[open] .month-income-account input,.month-income-more[open] .month-income-account select{min-height:36px;padding:6px 9px;font-size:13px}
+.month-card-simple{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;padding:9px 0}
+.month-card-simple .month-card-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,.65fr);gap:10px;align-items:center}
+.month-card-simple .month-card-main b{min-width:0;font-size:13px}
+.month-card-simple .month-card-main input{width:100%;max-width:none;min-height:38px;padding:7px 10px;font-size:14px}
+.month-card-hint{font-size:11px;padding-left:2px}
+.month-card-more .month-card-detail{padding:7px 0 2px;gap:6px 10px}
+.month-card-more .cc-inline-item{font-size:11px;padding:4px 6px;background:var(--bg);border-radius:7px}
+.month-card-more .cc-inline-item .b{min-height:27px;padding:3px 8px;font-size:11px}
+@media(max-width:620px){
+ .month-income-simple .month-income-main{grid-template-columns:minmax(0,1fr) minmax(105px,.65fr) 26px;gap:6px}
+ .month-income-more[open] .month-income-account{grid-template-columns:85px minmax(0,1fr)}
+ .month-card-simple .month-card-main{grid-template-columns:minmax(0,1fr) minmax(115px,.8fr);gap:8px}
+}
+</style>
+
+<style>
+/* Table-based compact layout for This Month income and credit cards */
+.month-table-wrap{width:100%;overflow-x:auto}#monthKpis~* .month-simple-table{width:100%;border-collapse:collapse;table-layout:auto}.month-simple-table th{font-size:11px;color:var(--mu);font-weight:600;text-align:left;padding:8px 9px;border-bottom:1px solid var(--bd);white-space:nowrap}.month-simple-table td{padding:8px 9px;border-bottom:1px solid var(--bd);vertical-align:middle;font-size:12px}.month-simple-table tbody tr:last-child td{border-bottom:0}.month-simple-table input{width:100%;min-width:90px;min-height:35px;padding:6px 8px;font-size:13px}.month-simple-table th.n,.month-simple-table td.n{text-align:right}.month-income-card .month-simple-table th:first-child{width:38%}.month-income-card .month-simple-table th:nth-child(2){width:25%}.month-income-more summary,.month-card-more summary{font-size:11px;color:var(--mu);cursor:pointer;white-space:nowrap}.month-income-more[open] .month-income-account{display:grid;grid-template-columns:90px minmax(130px,1fr);gap:6px 8px;align-items:center;min-width:220px;margin-top:8px}.month-income-more .month-income-account label{font-size:10px;margin:0}.month-income-more .month-income-account input,.month-income-more .month-income-account select{min-height:33px;font-size:12px;padding:5px 7px}.month-credit-table th:first-child{width:25%}.month-credit-table th:nth-child(2){width:25%}.month-credit-table th:nth-child(3){width:20%}.month-credit-table td:nth-child(2) input{max-width:170px}.month-card-paid{font-weight:600;white-space:nowrap}.month-card-detail{display:flex;flex-wrap:wrap;gap:6px;min-width:220px;padding:7px 0}.month-card-detail .cc-inline-item{font-size:11px;padding:4px 6px;background:var(--bg);border-radius:7px}.month-card-detail .cc-inline-item .b{min-height:27px;padding:3px 8px;font-size:11px}@media(max-width:600px){.month-simple-table{min-width:490px}.month-credit-table{min-width:560px}.month-income-more[open] .month-income-account{grid-template-columns:80px minmax(130px,1fr)}}
+</style>
+
+<style>
+/* Income table: dedicated date and account columns */
+.month-income-table{min-width:760px;table-layout:fixed}
+.month-income-table th:nth-child(1){width:23%}
+.month-income-table th:nth-child(2){width:16%}
+.month-income-table th:nth-child(3){width:19%}
+.month-income-table th:nth-child(4){width:34%}
+.month-income-table th:nth-child(5){width:8%}
+.month-income-table td input,.month-income-table td select{width:100%;min-width:0;box-sizing:border-box}
+.month-income-table td:nth-child(3) input{min-width:145px}
+.month-income-table td:nth-child(4) select{min-width:190px}
+</style>
