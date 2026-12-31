@@ -401,7 +401,7 @@ const dt=t=>t.toLocaleDateString("en-IN",{day:"numeric",month:"short"});
 function inp(p,l,type="number",ph="0"){return`<div><label>${l}</label><input data-p="${p}" type="${type}" inputmode="${type=="number"?"decimal":"text"}" placeholder="${ph}" value="${esc(get(p))}"></div>`}
 const row=(a,b,c="")=>`<div class="r"><span>${a}</span><b class="${c}">${b}</b></div>`;
 function incBlock(){const r=(S.m[cur]||{}).inc||[],ns=[...new Set(Object.values(S.m).flatMap(x=>(x.inc||[]).map(i=>i.n)).filter(Boolean))];
-return`<section class="c month-entry month-income-card"><div class="month-sec-head"><div><h2>Income</h2><span class="mu">Enter income, date credited and receiving account in separate columns.</span></div><button class="b sm ghost" onclick="addInc()">＋ Add income</button></div><datalist id="nm">${ns.map(n=>`<option value="${esc(n)}">`).join("")}</datalist><div class="month-table-wrap"><table class="month-simple-table month-income-table"><thead><tr><th>Income source</th><th>Amount</th><th>Date</th><th>Account</th><th></th></tr></thead><tbody>${r.map((x,i)=>`<tr><td><input class="nm" list="nm" data-p="m.inc.${i}.n" value="${esc(x.n)}" placeholder="e.g. Salary" aria-label="Income source"></td><td><input class="am" data-p="m.inc.${i}.a" type="number" inputmode="decimal" placeholder="Amount ₹" value="${esc(x.a)}" aria-label="Income amount"></td><td><input type="date" data-p="m.inc.${i}.d" value="${esc(x.d||"")}" min="${cur}-01" max="${cur}-31" aria-label="Date income was credited"></td><td><select data-p="m.inc.${i}.acct" aria-label="Income credited to">${accOpts(x.acct||"",1)}</select></td><td><button class="x" onclick="delInc(${i})" aria-label="Remove income">×</button></td></tr>`).join("")||'<tr><td colspan="5" class="mu month-empty">No income added yet.</td></tr>'}</tbody></table></div></section>`}
+return`<section class="c month-entry month-income-card"><div class="month-sec-head"><div><h2>Income</h2><span class="mu">Add each income source and where it was credited.</span></div><button class="b sm ghost" onclick="addInc()">＋ Add income</button></div><datalist id="nm">${ns.map(n=>`<option value="${esc(n)}">`).join("")}</datalist><div class="month-income-list">${r.map((x,i)=>`<div class="month-income-row"><div><label for="incName${i}">Income source</label><input id="incName${i}" list="nm" data-p="m.inc.${i}.n" value="${esc(x.n)}" placeholder="e.g. Salary"></div><div><label for="incAmount${i}">Amount (₹)</label><input id="incAmount${i}" data-p="m.inc.${i}.a" type="number" inputmode="decimal" placeholder="0" value="${esc(x.a)}"></div><div><label for="incDate${i}">Date credited</label><input id="incDate${i}" type="date" data-p="m.inc.${i}.d" value="${esc(x.d||"")}" min="${cur}-01" max="${cur}-31"></div><div><label for="incAccount${i}">Account</label><select id="incAccount${i}" data-p="m.inc.${i}.acct">${accOpts(x.acct||"",1)}</select></div><button class="x" onclick="delInc(${i})" aria-label="Remove income">×</button></div>`).join("")||'<p class="mu month-empty">No income added yet. Select “Add income” to start.</p>'}</div></section>`}
 function spendBlock(){
 const none=t=>`<p class="mu month-empty">${t}</p>`;
 const cardRows=S.cards.map(c=>{
@@ -1411,7 +1411,7 @@ function monthFlowChart(k){
  const grid=[0,.25,.5,.75,1].map(f=>{const v=lo+range*f,y=yy(v);return `<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="var(--bd)"/><text x="${L-9}" y="${y+4}" text-anchor="end" fill="var(--mu)" font-size="11">${(v/1000).toFixed(v>=10000?0:1)}k</text>`}).join("");
  const labels=rows.map((p,i)=>i===0||i===rows.length-1||i%Math.max(1,Math.ceil(rows.length/8))===0?`<text x="${xx(i)}" y="${H-15}" text-anchor="middle" fill="var(--mu)" font-size="11">${esc(p.m.slice(2))}</text>`:"").join("");
  const lines=series.map(z=>{const path=rows.map((p,i)=>(i?"L":"M")+xx(i).toFixed(1)+","+yy(num(p[z.key])).toFixed(1)).join(" ");const dots=rows.map((p,i)=>{const detail=`${MN[+p.m.slice(5)-1]} ${p.m.slice(0,4)} · ${z.name}: ${fm(p[z.key])}`;return `<circle class="chart-hit" tabindex="0" role="button" aria-label="${esc(detail)}" data-chart-detail="${esc(detail)}" cx="${xx(i)}" cy="${yy(num(p[z.key]))}" r="5" fill="${z.color}" stroke="var(--card)" stroke-width="2"><title>${esc(detail)}</title></circle>`}).join("");return `<path d="${path}" fill="none" stroke="${z.color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${dots}`}).join("");
- return `<section class="c" id="monthFlowChart"><h2>Monthly trends · Income, expenses &amp; investments</h2><div style="overflow-x:auto"><svg class="chart-visual" viewBox="0 0 ${W} ${H}" role="img" aria-label="Monthly trend lines for income, expenses and investments" style="width:100%;min-width:320px;height:auto;display:block">${grid}${lines}${labels}</svg></div><div class="mu" style="display:flex;gap:16px;flex-wrap:wrap;font-size:12px;margin-top:8px">${series.map(z=>`<span><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${z.color};margin-right:5px"></i>${z.name}</span>`).join("")}</div><small class="mu">Tap or click any coloured point to see the exact value for that month. The chart uses recorded monthly entries; months without entries appear as zero.</small></section>`;
+ return `<details class="c month-trends" id="monthFlowChart"><summary>Monthly trends <span class="mu">Income, expenses &amp; investments</span></summary><div class="month-trends-content"><div style="overflow-x:auto"><svg class="chart-visual" viewBox="0 0 ${W} ${H}" role="img" aria-label="Monthly trend lines for income, expenses and investments" style="width:100%;min-width:320px;height:auto;display:block">${grid}${lines}${labels}</svg></div><div class="mu" style="display:flex;gap:16px;flex-wrap:wrap;font-size:12px;margin-top:8px">${series.map(z=>`<span><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${z.color};margin-right:5px"></i>${z.name}</span>`).join("")}</div><small class="mu">Tap or click any coloured point to see the exact value for that month. The chart uses recorded monthly entries; months without entries appear as zero.</small></div></details>`;
 }
 const views={
 home(){const t=mt(cur),iv=invStats().value,ln=S.loans.filter(l=>!l.closed).reduce((a,l)=>a+outs(l,cur),0),cd=ccLiab(),gv=goldVal(),pv=S.prop.reduce((a,x)=>a+num(x.val),0),bb=bankTot(cur),nw=iv+gv+pv+bb+lentTotal()-ln-cd;
@@ -1444,7 +1444,7 @@ function sortAsset(k){if(assetSort.key===k)assetSort.dir=assetSort.dir==="asc"?"
 function assetCell(kind,i,key,value){const x=S[kind][i];if(!x)return;x[key]=value;if(kind==="gold"&&key==="k")x.k=Number(value);save();live()}
 function addAssetRow(kind){if(kind==="gold"||kind==="silver")S.gold.push({id:uid(),name:"",g:"",k:kind==="silver"?999:22,inv:"",date:"",shop:"",acct:"",notes:""});else S.prop.push({id:uid(),name:"",type:"Property",buy:"",val:"",date:"",addr:"",area:"",acct:"",notes:""});assetSort={key:"name",dir:"asc"};save();render()}
 function live(){if(dv&&dv.k=="ppf")return livePpf();if(tab=="loans")return liveLoans();if(tab=="bank")return liveBank();if(tab=="cards")liveCards();if(tab=="gold"){const h=$("#goldHero");if(h)h.outerHTML=goldHero()}const L=$("#live");if(!L)return;const t=mt(cur);const mk=$("#monthKpis");if(mk)mk.innerHTML=monthKpisHtml(t);const flow=$("#monthFlowChart");if(flow)flow.outerHTML=monthFlowChart(cur);
-if(tab=="month")L.innerHTML="<h2>Result</h2>"+byWho()+row("Total income",fm(t.inc))+`<div style="cursor:pointer" onclick="go('expenses')" title="See every expense">`+row("Total expenses ›",fm(t.expenses))+"</div>"+row("  Credit card statements",fm(t.expenseParts.cc))+row("  Loan EMIs / prepayments",fm(t.expenseParts.emi))+row("  Event payments",fm(t.expenseParts.events))+row("  Gold / silver purchases",fm(t.expenseParts.metals))+row("  Property purchases",fm(t.expenseParts.property))+row("  Reconciled bank expenses",fm(t.expenseParts.reconciled))+row("Invested",fm(t.inv))+(invProceeds(cur)?row("Investment proceeds received (not income)",fm(invProceeds(cur))):"")+row("Surplus cash",fm(t.sur),t.sur<0?"neg":"pos")+row("Total saved",fm(t.saved)+" ("+Math.round(t.rate*100)+"%)");
+if(tab=="month")L.innerHTML='<details class="month-breakdown"><summary>Monthly breakdown <span class="mu">Income, expenses and savings</span></summary>'+byWho()+row("Total income",fm(t.inc))+`<div style="cursor:pointer" onclick="go('expenses')" title="See every expense">`+row("Total expenses ›",fm(t.expenses))+"</div>"+row("  Credit card statements",fm(t.expenseParts.cc))+row("  Loan EMIs / prepayments",fm(t.expenseParts.emi))+row("  Event payments",fm(t.expenseParts.events))+row("  Gold / silver purchases",fm(t.expenseParts.metals))+row("  Property purchases",fm(t.expenseParts.property))+row("  Reconciled bank expenses",fm(t.expenseParts.reconciled))+row("Invested",fm(t.inv))+(invProceeds(cur)?row("Investment proceeds received (not income)",fm(invProceeds(cur))):"")+row("Surplus cash",fm(t.sur),t.sur<0?"neg":"pos")+row("Total saved",fm(t.saved)+" ("+Math.round(t.rate*100)+"%)")+"</details>";
 if(tab=="gold"){
 const gItems=S.gold.map((x,i)=>({x,i})),pItems=S.prop.map((x,i)=>({x,i}));
 const sortRows=(arr,key)=>arr.sort((a,b)=>{const av=a.x[key]??"",bv=b.x[key]??"";const n1=Number(av),n2=Number(bv);const c=av!==""&&bv!==""&&Number.isFinite(n1)&&Number.isFinite(n2)?n1-n2:String(av).localeCompare(String(bv),undefined,{numeric:true,sensitivity:"base"});return (assetSort.dir==="desc"?-1:1)*c});
@@ -1598,4 +1598,59 @@ boot();
 .month-income-table td input,.month-income-table td select{width:100%;min-width:0;box-sizing:border-box}
 .month-income-table td:nth-child(3) input{min-width:145px}
 .month-income-table td:nth-child(4) select{min-width:190px}
+</style>
+
+<style>
+/* Keep the month view focused on the entries, with mobile-friendly rows. */
+.pg[data-view="month"]>.c,.pg[data-view="month"]>.month-entry{padding:14px 16px;margin-bottom:11px;border-radius:14px;box-shadow:0 1px 3px rgba(23,32,51,.04)}
+.pg[data-view="month"] .mhero{padding:16px;border-radius:15px;box-shadow:0 1px 3px rgba(23,32,51,.05)}
+.pg[data-view="month"] .mhero::before{display:none}
+.pg[data-view="month"] .month-trends{padding:0}
+.month-trends summary{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 15px;list-style:none;font-size:13px;font-weight:650;cursor:pointer}
+.month-trends summary::-webkit-details-marker{display:none}
+.month-trends summary::after{content:"＋";color:var(--ac);font-size:17px}
+.month-trends[open] summary::after{content:"−"}
+.month-trends summary .mu{font-size:11px;font-weight:500;text-align:right}
+.month-trends-content{padding:0 15px 14px}
+.pg[data-view="month"] .panel-tools{display:none}
+.month-breakdown summary{display:flex;justify-content:space-between;align-items:center;gap:12px;list-style:none;font-size:13px;font-weight:650;cursor:pointer}
+.month-breakdown summary::-webkit-details-marker{display:none}
+.month-breakdown summary::after{content:"＋";color:var(--ac);font-size:17px}
+.month-breakdown[open] summary::after{content:"−"}
+.month-breakdown summary .mu{font-size:11px;font-weight:500;text-align:right}
+.month-income-row{grid-template-columns:minmax(0,1.25fr) minmax(110px,.75fr) minmax(135px,.9fr) minmax(150px,1.1fr) 30px;gap:10px;align-items:end;padding:12px 0;border-top:1px solid var(--bd)}
+.month-income-row>div{min-width:0}
+.month-income-row input,.month-income-row select{width:100%;min-width:0;min-height:40px;padding:8px 10px;font-size:14px}
+.month-income-row .x{min-height:36px}
+.month-credit-table{min-width:0;table-layout:fixed}
+.month-credit-table th:nth-child(4){width:30%}
+@media(max-width:620px){
+ .pg[data-view="month"]>.c,.pg[data-view="month"]>.month-entry{padding:12px}
+ .pg[data-view="month"] .mhero{padding:14px}
+ .month-income-row{grid-template-columns:minmax(0,1fr) minmax(0,.8fr) 30px;gap:8px;padding:11px 0}
+ .month-income-row>div:nth-child(3){grid-column:1}
+ .month-income-row>div:nth-child(4){grid-column:2}
+ .month-income-row .x{grid-column:3;grid-row:1;align-self:center}
+ .month-income-row input,.month-income-row select{font-size:16px}
+ .month-credit-table{display:block;overflow:visible;white-space:normal}
+ .month-credit-table thead{display:none}
+ .month-credit-table tbody{display:block}
+ .month-credit-table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:12px 0;border-bottom:1px solid var(--bd);white-space:normal}
+ .month-credit-table tbody td{display:block;min-width:0;padding:0;border:0}
+ .month-credit-table tbody td::before{display:block;margin-bottom:4px;color:var(--mu);font-size:10px;font-weight:600}
+ .month-credit-table tbody td:nth-child(1){grid-column:1/-1}
+ .month-credit-table tbody td:nth-child(1)::before{content:"Credit card"}
+ .month-credit-table tbody td:nth-child(2)::before{content:"Statement amount"}
+ .month-credit-table tbody td:nth-child(3)::before{content:"Paid this month"}
+ .month-credit-table tbody td:nth-child(4){grid-column:1/-1}
+ .month-credit-table tbody td:nth-child(4)::before{content:"Payment"}
+ .month-credit-table td[colspan]{grid-column:1/-1}
+ .month-credit-table td[colspan]::before{content:none}
+ .month-credit-table td:nth-child(2) input{max-width:none;min-width:0}
+ .month-card-more,.month-card-more[open]{margin-top:0}
+}
+@media(max-width:380px){
+ .month-income-row{grid-template-columns:minmax(0,1fr) minmax(0,.85fr) 28px;gap:6px}
+ .month-trends summary{align-items:flex-start}
+}
 </style>
