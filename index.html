@@ -292,6 +292,37 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--ac)!importa
 .mh-hint{font-size:11.5px;color:var(--mu);margin:10px 2px 0}
 @media(max-width:560px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.legend{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{padding:20px 18px 16px;border-radius:22px}}
 @media(prefers-reduced-motion:reduce){.pg.enter>*,.hero::before,.hero::after,.alloc i,.stat .bar i,.attn-ok i{animation:none!important}*{transition-duration:.01ms!important}}
+.home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start;margin-bottom:14px}
+.home-grid>.c,.home-grid>#assetTrend>.c{min-width:0;margin:0}
+.overview-history{padding:0!important;overflow:hidden}
+.overview-history>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;list-style:none;font-size:14px;font-weight:700;cursor:pointer}
+.overview-history>summary::-webkit-details-marker{display:none}
+.overview-history>summary::after{content:"＋";color:var(--ac);font-size:18px}
+.overview-history[open]>summary::after{content:"−"}
+.overview-history .overview-history-content{padding:0 14px 14px}
+.overview-history .home-grid{margin:0}
+.overview-investment-table{width:100%;border-collapse:collapse;font-size:13px}
+.overview-investment-table th,.overview-investment-table td{padding:8px 7px;border-bottom:1px solid var(--bd);text-align:left}
+.overview-investment-table th{color:var(--mu);font-size:11px;font-weight:600}
+.overview-investment-table .overview-investment-total{font-weight:700}
+@media(max-width:760px){.home-grid{grid-template-columns:1fr}}
+@media(max-width:560px){.overview-history>summary{align-items:flex-start}.overview-history>summary .mu{text-align:right}
+ .overview-investment-table{display:block;min-width:0}
+ .overview-investment-table thead,.overview-investment-table tbody{display:block}
+ .overview-investment-table thead{display:none}
+ .overview-investment-table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;padding:9px 0}
+ .overview-investment-table tbody td{display:block;min-width:0;padding:0;border:0;white-space:normal;overflow-wrap:anywhere}
+ .overview-investment-table tbody td::before{content:attr(data-label);display:block;margin-bottom:2px;color:var(--mu);font-size:10px}
+ .overview-investment-table tbody td:first-child{grid-column:1/-1}
+ .overview-investment-table .overview-investment-total{padding:9px;border-radius:10px;background:var(--soft)}
+ .overview-mobile-table .exp-tbl{min-width:0!important;table-layout:fixed}
+ .overview-mobile-table .exp-tbl thead{display:none}
+ .overview-mobile-table .exp-tbl tbody{display:block}
+ .overview-mobile-table .exp-tbl tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 10px;padding:10px 0}
+ .overview-mobile-table .exp-tbl tbody td{display:block;min-width:0;padding:0;border:0;text-align:left!important;white-space:normal;overflow-wrap:anywhere;vertical-align:top}
+ .overview-mobile-table .exp-tbl tbody td::before{content:attr(data-label);display:block;margin-bottom:2px;color:var(--mu);font-size:10px}
+ .overview-mobile-table .exp-tbl select{min-width:0;width:100%;padding:6px 4px;font-size:11px}
+}
 
 /* ===== Redesign: all remaining pages ===== */
 .pg>.c,.pg>.month-entry,.pg>section.c,.fp .c{border-radius:20px;padding:16px 18px;margin-bottom:14px;border:1px solid var(--bd);box-shadow:0 1px 2px rgba(23,32,51,.04),0 10px 28px -12px rgba(23,32,51,.14)}
@@ -401,19 +432,16 @@ const dt=t=>t.toLocaleDateString("en-IN",{day:"numeric",month:"short"});
 function inp(p,l,type="number",ph="0"){return`<div><label>${l}</label><input data-p="${p}" type="${type}" inputmode="${type=="number"?"decimal":"text"}" placeholder="${ph}" value="${esc(get(p))}"></div>`}
 const row=(a,b,c="")=>`<div class="r"><span>${a}</span><b class="${c}">${b}</b></div>`;
 function incBlock(){const r=(S.m[cur]||{}).inc||[],ns=[...new Set(Object.values(S.m).flatMap(x=>(x.inc||[]).map(i=>i.n)).filter(Boolean))];
-return`<section class="c month-entry month-income-card"><div class="month-sec-head"><div><h2>Income</h2><span class="mu">Add each income source and where it was credited.</span></div><button class="b sm ghost" onclick="addInc()">＋ Add income</button></div><datalist id="nm">${ns.map(n=>`<option value="${esc(n)}">`).join("")}</datalist><div class="month-income-list">${r.map((x,i)=>`<div class="month-income-row"><div><label for="incName${i}">Income source</label><input id="incName${i}" list="nm" data-p="m.inc.${i}.n" value="${esc(x.n)}" placeholder="e.g. Salary"></div><div><label for="incAmount${i}">Amount (₹)</label><input id="incAmount${i}" data-p="m.inc.${i}.a" type="number" inputmode="decimal" placeholder="0" value="${esc(x.a)}"></div><div><label for="incDate${i}">Date credited</label><input id="incDate${i}" type="date" data-p="m.inc.${i}.d" value="${esc(x.d||"")}" min="${cur}-01" max="${cur}-31"></div><div><label for="incAccount${i}">Account</label><select id="incAccount${i}" data-p="m.inc.${i}.acct">${accOpts(x.acct||"",1)}</select></div><button class="x" onclick="delInc(${i})" aria-label="Remove income">×</button></div>`).join("")||'<p class="mu month-empty">No income added yet. Select “Add income” to start.</p>'}</div></section>`}
+return`<section class="c month-entry month-income-card"><div class="month-sec-head"><div><h2>Income</h2><span class="mu">Enter income, date credited and receiving account in separate columns.</span></div><button class="b sm ghost" onclick="addInc()">＋ Add income</button></div><datalist id="nm">${ns.map(n=>`<option value="${esc(n)}">`).join("")}</datalist><div class="month-table-wrap"><table class="month-simple-table month-income-table"><thead><tr><th>Income source</th><th>Amount</th><th>Date</th><th>Account</th><th></th></tr></thead><tbody>${r.map((x,i)=>`<tr><td><input class="nm" list="nm" data-p="m.inc.${i}.n" value="${esc(x.n)}" placeholder="e.g. Salary" aria-label="Income source"></td><td><input class="am" data-p="m.inc.${i}.a" type="number" inputmode="decimal" placeholder="Amount ₹" value="${esc(x.a)}" aria-label="Income amount"></td><td><input type="date" data-p="m.inc.${i}.d" value="${esc(x.d||"")}" min="${cur}-01" max="${cur}-31" aria-label="Date income was credited"></td><td><select data-p="m.inc.${i}.acct" aria-label="Income credited to">${accOpts(x.acct||"",1)}</select></td><td><button class="x" onclick="delInc(${i})" aria-label="Remove income">×</button></td></tr>`).join("")||'<tr><td colspan="5" class="mu month-empty">No income added yet.</td></tr>'}</tbody></table></div></section>`}
 function spendBlock(){
 const none=t=>`<p class="mu month-empty">${t}</p>`;
 const cardRows=S.cards.map(c=>{
- const bills=payables().filter(x=>x.c.id===c.id&&(!x.b.pd||x.b.pm===cur));
- const details=bills.map(x=>{
-  const paid=!!x.b.pd;
-  return `<span class="cc-inline-item"><b>${esc(x.k)}</b> ${fm(x.b.pa||x.b.s)} · Due ${fmtD(x.due)} · ${paid?'<span class="pos">Paid '+fmtD(x.b.pdt||x.b.pm)+'</span>':'<span class="wn">Unpaid</span>'} ${paid?`<button class="x" style="font-size:12px" onclick="unpay('${x.k}','${c.id}')">Undo</button>`:`<button class="b sm" onclick="payBill('${x.k}','${c.id}')">Paid</button>`}</span>`;
- }).join('');
+ const bills=payables().filter(x=>x.c.id===c.id).sort((a,b)=>a.k.localeCompare(b.k)),latest=bills[bills.length-1];
+ const status=!latest?'<span class="mu">No statement entered</span>':latest.b.pd?`<span class="chip ok">Paid ${fmtD(latest.b.pdt||latest.b.pm)}</span> <button class="x" style="font-size:12px" onclick="unpay('${latest.k}','${c.id}')">Undo</button>`:`<span class="chip bad">Unpaid · due ${fmtD(latest.due)}</span> <button class="b sm" onclick="payBill('${latest.k}','${c.id}')">Paid</button>`;
  const paidThis=bills.filter(x=>x.b.pd&&x.b.pm===cur).reduce((a,x)=>a+num(x.b.pa||x.b.s),0);
- return `<tr><td><b>${esc(c.name)}</b></td><td><input data-p="bill.${c.id}.s" type="number" inputmode="decimal" placeholder="Statement ₹" value="${esc(get("bill."+c.id+".s"))}" aria-label="${esc(c.name)} statement bill"></td><td><span class="month-card-paid">${fm(paidThis)}</span></td><td>${details?`<details class="month-card-more"><summary>View / update</summary><div class="month-card-detail">${details}</div></details>`:'<span class="mu">No payment yet</span>'}</td></tr>`;
+ return `<tr><td><b>${esc(c.name)}</b></td><td><input data-p="bill.${c.id}.s" type="number" inputmode="decimal" placeholder="Statement ₹" value="${esc(get("bill."+c.id+".s"))}" aria-label="${esc(c.name)} statement bill"></td><td><span class="month-card-paid">${fm(paidThis)}</span></td><td>${status}</td></tr>`;
 }).join('');
-return `<section class="c month-entry"><div class="month-sec-head"><div><h2>Credit card bills</h2><span class="mu">Statement amount and payment summary</span></div></div><div class="month-table-wrap"><table class="month-simple-table month-credit-table"><thead><tr><th>Credit card</th><th>Statement amount</th><th>Paid this month</th><th>Payment</th></tr></thead><tbody>${cardRows||`<tr><td colspan="4">${none("Add a card in the Credit cards tab first.")}</td></tr>`}</tbody></table></div></section><section class="c month-entry"><div class="month-sec-head"><h2>Investments this month</h2><span class="mu">SIPs fill in automatically</span></div><div class="month-invest-grid">${invRows()}</div></section>`
+return `<section class="c month-entry"><div class="month-sec-head"><div><h2>Credit card bills</h2><span class="mu">Statement amount, paid total and latest bill status</span></div></div><div class="month-table-wrap"><table class="month-simple-table month-credit-table"><thead><tr><th>Credit card</th><th>Statement amount</th><th>Paid this month</th><th>Latest payment status</th></tr></thead><tbody>${cardRows||`<tr><td colspan="4">${none("Add a card in the Credit cards tab first.")}</td></tr>`}</tbody></table></div></section><section class="c month-entry"><div class="month-sec-head"><h2>Investments this month</h2><span class="mu">SIPs fill in automatically</span></div><div class="month-invest-grid">${invRows()}</div></section>`
 }
 function goldVal(){return S.gold.reduce((a,x)=>a+gv1(x),0)}
 function gv1(x){const k=num(x.k)||24;return k>100?num(x.g)*k/999*num(S.sr):num(x.g)*k/24*num(S.gr)}
@@ -765,6 +793,7 @@ function addCard(){if(!v("cn"))return;upsert("cards",{name:v("cn"),lim:v("cl"),s
 function setTb(t){$("#st").textContent=t}
 function fdVal(x){const r=num(x.r)/100,P=num(x.inv);if(x.t!="FD"||!r||!x.st||!P)return null;const s=new Date(x.st),e=x.mat?new Date(x.mat):null,now=new Date(today());let end=now;if(e&&e<now)end=e;if(end<s)return P;return P*Math.pow(1+r/4,4*(end-s)/315576e5)}
 function invStats(){const cat={};let inv=0,val=0,gain=0;S.inv.filter(x=>!x.closed).forEach(x=>{const v1=curVal(x),c=costOf(x),k=x.t||"Other",g=v1-c;(cat[k]??={inv:0,val:0,n:0,gain:0});cat[k].inv+=c;cat[k].val+=v1;cat[k].gain+=g;cat[k].n++;inv+=c;val+=v1;gain+=g});BONDS().forEach(b=>{const active=!b.closed,v1=bondValue(b),c=bondCost(b),g=bondGain(b),k="Bond / Security";(cat[k]??={inv:0,val:0,n:0,gain:0});if(active){cat[k].inv+=c;cat[k].val+=v1;cat[k].n++;inv+=c;val+=v1}cat[k].gain+=g;gain+=g});return{cat,inv,value:val,gain}}
+function dematReconciliation(){const D=(S.ledger||[]).filter(e=>e.st==="posted"&&(e.acct==="demat"||e.to==="demat")),isIn=e=>e.to==="demat"||(e.acct==="demat"&&e.dir==="in"),dm=S.demat||{},din=D.filter(isIn).reduce((a,e)=>a+num(e.amt),0),dout=D.filter(e=>!isIn(e)).reduce((a,e)=>a+num(e.amt),0),exp=num(dm.op)+din-dout,has=dm.act!==undefined&&dm.act!=="",df=has?num(dm.act)-exp:null;return{D,isIn,dm,din,dout,exp,has,df}}
 function metalStats(){let gg=0,sg=0,gv=0,sv=0;S.gold.forEach(x=>{const k=num(x.k)||24;if(k>100){sg+=num(x.g);sv+=gv1(x)}else{gg+=num(x.g);gv+=gv1(x)}});return{gg:Math.round(gg*100)/100,sg:Math.round(sg*100)/100,gv,sv}}
 function assetTrendKeys(){const set=new Set(Object.keys(S.m||{}));S.banks.forEach(b=>{const f=b.from||cur;for(let n=ym(f);n<=ym(cur);n++)set.add(ymk(n))});S.loans.forEach(l=>{const f=l.from||cur;for(let n=ym(f);n<=ym(cur);n++)set.add(ymk(n))});set.add(cur);return [...set].filter(k=>k<=cur).sort()}
 function assetTrendPoint(k){const h=(S.history||{})[k];let inv=0,hasInv=false;S.inv.forEach(x=>{if(["Mutual Fund","Stock"].includes(x.t)){const v0=h?.investments?.[x.id]?.value??S.m[k]?.mv?.[x.id];if(v0!==undefined&&v0!==""){inv+=num(v0);hasInv=true}}});let bank=0,hasBank=false;S.banks.forEach(b=>{const hv=h?.banks?.[b.id]?.value,q=brow(b,k);if(hv!==undefined){bank+=num(hv);hasBank=true}else if(q){bank+=q.act!==null?q.act:q.exp;hasBank=true}});const latest=k===cur;let assets=inv+bank;if(h?.assets){assets=num(h.assets.total);hasBank=true;hasInv=true}else if(latest){assets=invStats().value+bankTot(k)+goldVal()+S.prop.reduce((a,x)=>a+num(x.val),0);hasBank=true;hasInv=S.inv.length>0;}const has=hasInv||hasBank||latest;const loans=h?num(h.totalLoanBalance):S.loans.reduce((a,l)=>{if(closedBefore(l,k))return a;const o=lrow(l,k);return a+(o?o.bal:(ym(k)<ym(l.from||cur)?0:num(l.bal0)))},0);return{key:k,assets,loans,has}}
@@ -774,9 +803,13 @@ function assetTrendCard(){const mode=(S.ui||{}).assetTrendMode||"monthly";return
 function setAssetTrendMode(v0){(S.ui??={}).assetTrendMode=v0;save();const e=$("#assetTrend");if(e)e.innerHTML=assetTrendCard();else render()}
 function assetsCard(){const L=assets(),T=L.reduce((a,x)=>a+x[1],0),I=invStats(),M=metalStats(),pv=S.prop.reduce((a,x)=>a+num(x.val),0),bb=bankTot(cur);
 return`<div class="c"><h2 class="lnk" onclick="openBD('networth')">Overall assets <span class="mu">›</span></h2><div class="g"><div class="k">Total assets<b>${fm(T)}</b><small>investments + gold & silver + property + bank</small></div><div class="k">Investments<b>${fm(I.value)}</b><small>invested ${fm(I.inv)}</small></div><div class="k">Gold · ${M.gg} g<b>${fm(M.gv)}</b></div><div class="k">Silver · ${M.sg} g<b>${fm(M.sv)}</b></div><div class="k">Property<b>${fm(pv)}</b></div><div class="k">Bank balances<b>${fm(bb)}</b></div></div>${L.map(([n,a])=>`<div class="r" style="display:block"><div style="display:flex;justify-content:space-between"><span>${esc(n)}</span><b>${fm(a)} · ${T?Math.round(a/T*100):0}%</b></div><div class="bar"><i style="width:${T?a/T*100:0}%"></i></div></div>`).join("")}</div>`}
-function invCard(){const I=invStats(),nk=today().slice(0,7),ks=Object.keys(S.m).filter(k=>k<=nk),via=ks.reduce((a,k)=>a+mt(k).inv,0),ytd=ks.filter(k=>k.slice(0,4)==cur.slice(0,4)).reduce((a,k)=>a+mt(k).inv,0),pc=(g,b)=>b?Math.round(g/b*1000)/10+"%":"-";
-const rows=Object.entries(I.cat).sort((a,b)=>b[1].val-a[1].val).map(([t,c])=>`<tr><td>${esc(t)}</td><td>${c.n}</td><td>${fm(c.inv)}</td><td>${fm(c.val)}</td><td class="${c.gain<0?"neg":"pos"}">${fm(c.gain)}</td><td>${pc(c.gain,c.inv)}</td></tr>`).join("");
-return`<div class="c"><h2 class="lnk" onclick="go('wealth')">Investments, reconciled <span class="mu">›</span></h2>${rows?`<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th>Type</th><th>#</th><th>Invested</th><th>Value now</th><th>Gain</th><th>%</th></tr>${rows}<tr><td><b>Total</b></td><td>${S.inv.filter(x=>!x.closed).length+BONDS().filter(b=>!b.closed).length}</td><td><b>${fm(I.inv)}</b></td><td><b>${fm(I.value)}</b></td><td class="${I.gain<0?"neg":"pos"}"><b>${fm(I.gain)}</b></td><td>${pc(I.gain,I.inv)}</td></tr></table></div>`:'<p class="mu">No investments yet.</p>'}<div class="g" style="margin-top:12px"><div class="k">Monthly contributions logged this year<b>${fm(ytd)}</b></div><div class="k">Monthly contributions, all months<b>${fm(via)}</b></div></div><small class="mu">FD values use the maturity amount worked out from rate, start date, maturity date and amount (switch to “value today” on the Investments tab). PPF values come from the PPF tracker. Mutual fund values come from units × NAV. Other holdings use the value you enter, or the invested amount when it is blank. Monthly contributions are cash flow and are tracked separately from each holding’s own invested amount. Gold, silver and property are in the assets card above.</small></div>`}
+function invCard(){
+const I=invStats(),DM=dematReconciliation(),nk=today().slice(0,7),ks=Object.keys(S.m).filter(k=>k<=nk),via=ks.reduce((a,k)=>a+mt(k).inv,0),ytd=ks.filter(k=>k.slice(0,4)==cur.slice(0,4)).reduce((a,k)=>a+mt(k).inv,0),pc=(g,b)=>b?Math.round(g/b*1000)/10+"%":"-";
+const rows=Object.entries(I.cat).sort((a,b)=>b[1].val-a[1].val).map(([t,c])=>`<tr><td data-label="Type">${esc(t)}</td><td data-label="Holdings">${c.n}</td><td data-label="Invested">${fm(c.inv)}</td><td data-label="Value now">${fm(c.val)}</td><td data-label="Gain / loss" class="${c.gain<0?"neg":"pos"}">${fm(c.gain)}</td><td data-label="Return">${pc(c.gain,c.inv)}</td></tr>`).join("");
+const totalRow=rows?`<tr class="overview-investment-total"><td data-label="Type"><b>Holdings total</b></td><td data-label="Holdings">${S.inv.filter(x=>!x.closed).length+BONDS().filter(b=>!b.closed).length}</td><td data-label="Invested"><b>${fm(I.inv)}</b></td><td data-label="Value now"><b>${fm(I.value)}</b></td><td data-label="Gain / loss" class="${I.gain<0?"neg":"pos"}"><b>${fm(I.gain)}</b></td><td data-label="Return">${pc(I.gain,I.inv)}</td></tr>`:"";
+const dmSales=S.inv.flatMap(x=>(x.cr||[]).filter(c=>c.acct==="demat")),dmInvested=dmSales.reduce((a,c)=>a+num(c.cost),0),dmProceeds=dmSales.reduce((a,c)=>a+num(c.a),0),dmProfit=dmSales.reduce((a,c)=>a+num(c.gain),0),dmSaleReturn=pc(dmProfit,dmInvested),dmBalance=DM.has?num(DM.dm.act):null,dmBalanceNote=DM.has?`broker ${fm(dmBalance)} · expected ${fm(DM.exp)} · difference ${fm(DM.df)}`:`broker balance pending · expected ${fm(DM.exp)}`;
+const dematRow=DM.has||DM.exp||dmSales.length?`<tr><td data-label="Type">Demat<br><small class="mu">Sale totals · ${dmBalanceNote}</small></td><td data-label="Holdings">${dmSales.length||"—"}</td><td data-label="Invested">${dmSales.length?fm(dmInvested):"—"}</td><td data-label="Value now">${dmSales.length?fm(dmProceeds):DM.has?fm(dmBalance):"—"}</td><td data-label="Gain / loss" class="${dmSales.length?(dmProfit<0?"neg":"pos"):"mu"}">${dmSales.length?fm(dmProfit):"—"}</td><td data-label="Return">${dmSales.length?dmSaleReturn:"—"}</td></tr>`:"";
+return`<div class="c"><h2 class="lnk" onclick="go('wealth')">Investments, reconciled <span class="mu">›</span></h2>${rows||dematRow?`<div style="overflow-x:auto"><table class="overview-investment-table">${rows?`<thead><tr><th>Type</th><th>#</th><th>Invested</th><th>Value now</th><th>Gain</th><th>%</th></tr></thead>`:""}<tbody>${dematRow}${rows}${totalRow}</tbody></table></div>`:'<p class="mu">No investments yet.</p>'}<div class="g" style="margin-top:12px"><div class="k">Monthly contributions logged this year<b>${fm(ytd)}</b></div><div class="k">Monthly contributions, all months<b>${fm(via)}</b></div></div><small class="mu">FD values use the maturity value entered or calculated from its rate and dates. PPF values come from the PPF tracker. Mutual fund values come from units × NAV. Other holdings use the value you enter, or the invested amount when it is blank. Monthly contributions are cash flow and are tracked separately from holdings’ own invested amount.</small></div>`}
 const EVCAT={"Pregnancy / Baby":["Doctor visit / consultation","Dating & growth scans","NT scan","Anomaly scan (TIFFA)","Blood & lab tests","Genetic / screening tests","Medicines & supplements","Vaccinations","Dietician / physiotherapy","Hospital admission & room","Delivery package","Surgeon / anaesthetist fees","Epidural / OT charges","NICU / newborn care","Maternity insurance / claim","Maternity wear","Baby essentials (crib, stroller, car seat)","Diapers & baby care","Postnatal care / helper","Paediatrician & newborn vaccines","Documents (birth certificate)","Miscellaneous"],
 "Baby shower / Godh bharai":["Venue","Catering","Decor","Photography","Outfits & jewellery","Invitations","Return gifts","Games & entertainment","Priest / rituals","Miscellaneous"],
 "Naming ceremony":["Venue","Catering","Decor","Priest / rituals","Outfits & jewellery","Invitations","Return gifts","Photography","Miscellaneous"],
@@ -1162,13 +1195,11 @@ function stockSummary(where){ledgerEnsure();
  const stocks=S.inv.filter(x=>x.t==="Stock"),missing=stocks.filter(x=>!x.closed&&!x.buyFrom&&x.mode!=="Monthly SIP").length;
  if(!sales.length&&!stocks.length&&where!=="bank")return "";
  const sum=(l,f)=>l.reduce((a,x)=>a+num(f(x)),0),profit=sum(sales,c=>c.gain),cls=n=>n<0?"neg":"pos";
- const tbl=(head,rows,foot)=>`<div class="exp-wrap"><table class="exp-tbl" style="min-width:560px"><thead><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows}</tbody>${foot?`<tfoot><tr>${foot.map(f=>`<td><b>${f}</b></td>`).join("")}</tr></tfoot>`:""}</table></div>`;
+ const tbl=(head,rows,foot,wrapClass="")=>`<div class="exp-wrap ${wrapClass}"><table class="exp-tbl" style="min-width:560px"><thead><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows}</tbody>${foot?`<tfoot><tr>${foot.map(f=>`<td><b>${f}</b></td>`).join("")}</tr></tfoot>`:""}</table></div>`;
  let h=`<section class="c"><h2>Profit from sales (all time)</h2><div class="g"><div class="k">Amount received<b>${fm(sum(sales,c=>c.a))}</b></div><div class="k">Cost of what was sold<b>${fm(sum(sales,c=>c.cost))}</b></div><div class="k">Profit / loss<b class="${cls(profit)}">${fm(profit)}</b></div></div>`;
- h+=sales.length?tbl(["Date","Item","Cost","Received","Profit","Credited to"],sales.map(c=>`<tr><td>${fmtD(c.d)}</td><td>${esc(c.name)}</td><td>${fm(num(c.cost))}</td><td>${fm(num(c.a))}</td><td class="${cls(num(c.gain))}">${fm(num(c.gain))}</td><td>${c.i!==undefined?`<select aria-label="Credited to" onchange="setCredit(${c.i},'${c.id}',this.value)">${bankPick(c.acct||"cash")}</select>`:esc(srcName(c.acct))}</td></tr>`).join("")):`<p class="mu">No sales yet. Use Sell on a stock to record one.</p>`;
+ h+=sales.length?tbl(["Date","Item","Cost","Received","Profit","Credited to"],sales.map(c=>`<tr><td data-label="Date">${fmtD(c.d)}</td><td data-label="Item">${esc(c.name)}</td><td data-label="Cost">${fm(num(c.cost))}</td><td data-label="Received">${fm(num(c.a))}</td><td data-label="Profit" class="${cls(num(c.gain))}">${fm(num(c.gain))}</td><td data-label="Credited to">${c.i!==undefined?`<select aria-label="Credited to" onchange="setCredit(${c.i},'${c.id}',this.value)">${bankPick(c.acct||"cash")}</select>`:esc(srcName(c.acct))}</td></tr>`).join(""),"",where==="home"?"overview-mobile-table":""):`<p class="mu">No sales yet. Use Sell on a stock to record one.</p>`;
  h+=`</section>`;if(where!=="bank")return h;
- const L=(S.ledger||[]).filter(e=>e.st==="posted");
- const D=L.filter(e=>e.acct==="demat"||e.to==="demat"),isIn=e=>e.to==="demat"||(e.acct==="demat"&&e.dir==="in"),dm=S.demat||{};
- const din=sum(D.filter(isIn),e=>e.amt),dout=sum(D.filter(e=>!isIn(e)),e=>e.amt),exp=num(dm.op)+din-dout,has=dm.act!==undefined&&dm.act!=="",df=num(dm.act)-exp;
+  const {D,isIn,dm,din,dout,exp,has,df}=dematReconciliation();
  const rows=S.banks.map(b=>{const o=brow(b,cur);if(!o)return "";const d=o.act===null?null:o.diff;return `<tr><td>${esc(b.name)}</td><td>${fm(o.open)}</td><td class="pos">${fm(o.i)}</td><td>${fm(o.out)}</td><td>${fm(o.exp)}</td><td>${o.act===null?"Not entered":fm(o.act)}</td><td class="${d===null?"wn":Math.abs(d)<.5?"pos":"neg"}">${d===null?"Pending":Math.abs(d)<.5?"✓ Agrees":fm(d)}</td></tr>`}).join("");
  const flows=[...S.banks.map(b=>b.id),"demat",""].map(id=>{const bought=sum(stocks.filter(x=>stockPosts(x)&&x.buyFrom===id),stockBought),got=sum(sales.filter(c=>(c.acct||"")===id),c=>c.a),p=sum(sales.filter(c=>(c.acct||"")===id),c=>c.gain);return bought||got?`<tr><td>${esc(srcName(id))}</td><td>${fm(bought)}</td><td>${fm(got)}</td><td class="${cls(got-bought)}">${fm(got-bought)}</td><td class="${cls(p)}">${fm(p)}</td></tr>`:""}).join("");
  h+=`<section class="c"><h2>Reconciliation, ${MN[+cur.slice(5)-1]} ${cur.slice(0,4)}</h2>${rows?tbl(["Bank","Opening","In","Out","Expected","Statement","Difference"],rows):'<p class="mu">Add a bank account to reconcile.</p>'}<small class="mu">Enter each statement balance inside the bank account to clear “Pending”.</small></section>`;
@@ -1191,9 +1222,9 @@ async function editStock(i){const x=S.inv[i];if(!x)return;const cr=x.cr||[],old=
  save();render()}
 function unmatch(id){const e=(S.ledger||[]).find(e=>e.id===id);if(e)e.rec=false}
 function stockChecks(where){ledgerEnsure();const list=S.inv.map((x,i)=>({x,i})).filter(o=>o.x.t==="Stock");if(!list.length)return "";
- const wrap=(t,head,rows)=>`<section class="c"><h2>${t}</h2><div class="exp-wrap"><table class="exp-tbl" style="min-width:560px"><thead><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
+ const wrap=(t,head,rows,wrapClass="")=>`<section class="c"><h2>${t}</h2><div class="exp-wrap ${wrapClass}"><table class="exp-tbl" style="min-width:560px"><thead><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
  const sold=list.filter(o=>o.x.closed||(o.x.cr||[]).length);
- let h=sold.length?wrap("Sold stocks",["Stock","Bought","Paid","Debited from","Profit",""],sold.map(({x,i})=>{const g=(x.cr||[]).reduce((a,c)=>a+num(c.gain),0);return `<tr><td>${esc(x.name)}${x.closed?"":" (part sold)"}</td><td>${x.st?fmtD(x.st):"-"}</td><td>${fm(stockBought(x))}</td><td>${x.buyFrom?esc(srcName(x.buyFrom)):'<span class="wn">Not set</span>'}</td><td class="${g<0?"neg":"pos"}">${fm(g)}</td><td><button class="b sm ghost" onclick="editStock(${i})">Edit</button></td></tr>`}).join("")):"";
+ let h=sold.length?wrap("Sold stocks",["Stock","Bought","Paid","Debited from","Profit",""],sold.map(({x,i})=>{const g=(x.cr||[]).reduce((a,c)=>a+num(c.gain),0);return `<tr><td data-label="Stock">${esc(x.name)}${x.closed?"":" (part sold)"}</td><td data-label="Bought">${x.st?fmtD(x.st):"-"}</td><td data-label="Paid">${fm(stockBought(x))}</td><td data-label="Debited from">${x.buyFrom?esc(srcName(x.buyFrom)):'<span class="wn">Not set</span>'}</td><td data-label="Profit" class="${g<0?"neg":"pos"}">${fm(g)}</td><td data-label="Action"><button class="b sm ghost" onclick="editStock(${i})">Edit</button></td></tr>`}).join(""),where==="home"?"overview-mobile-table":""):"";
  if(where!=="bank")return h;
  const rows=list.map(({x,i})=>{const E=(S.ledger||[]).filter(e=>e.st==="posted"&&(e.id==="L:sbuy|"+x.id||e.id.startsWith("L:sip|"+x.id+"|")));
   const fix=why=>`<tr><td>${esc(x.name)}</td><td>${x.st?fmtD(x.st):"-"}</td><td>${fm(stockBought(x))}</td><td>-</td><td class="wn">${why}</td><td><button class="b sm ghost" onclick="editStock(${i})">Edit</button></td></tr>`;
@@ -1411,7 +1442,7 @@ function monthFlowChart(k){
  const grid=[0,.25,.5,.75,1].map(f=>{const v=lo+range*f,y=yy(v);return `<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="var(--bd)"/><text x="${L-9}" y="${y+4}" text-anchor="end" fill="var(--mu)" font-size="11">${(v/1000).toFixed(v>=10000?0:1)}k</text>`}).join("");
  const labels=rows.map((p,i)=>i===0||i===rows.length-1||i%Math.max(1,Math.ceil(rows.length/8))===0?`<text x="${xx(i)}" y="${H-15}" text-anchor="middle" fill="var(--mu)" font-size="11">${esc(p.m.slice(2))}</text>`:"").join("");
  const lines=series.map(z=>{const path=rows.map((p,i)=>(i?"L":"M")+xx(i).toFixed(1)+","+yy(num(p[z.key])).toFixed(1)).join(" ");const dots=rows.map((p,i)=>{const detail=`${MN[+p.m.slice(5)-1]} ${p.m.slice(0,4)} · ${z.name}: ${fm(p[z.key])}`;return `<circle class="chart-hit" tabindex="0" role="button" aria-label="${esc(detail)}" data-chart-detail="${esc(detail)}" cx="${xx(i)}" cy="${yy(num(p[z.key]))}" r="5" fill="${z.color}" stroke="var(--card)" stroke-width="2"><title>${esc(detail)}</title></circle>`}).join("");return `<path d="${path}" fill="none" stroke="${z.color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${dots}`}).join("");
- return `<details class="c month-trends" id="monthFlowChart"><summary>Monthly trends <span class="mu">Income, expenses &amp; investments</span></summary><div class="month-trends-content"><div style="overflow-x:auto"><svg class="chart-visual" viewBox="0 0 ${W} ${H}" role="img" aria-label="Monthly trend lines for income, expenses and investments" style="width:100%;min-width:320px;height:auto;display:block">${grid}${lines}${labels}</svg></div><div class="mu" style="display:flex;gap:16px;flex-wrap:wrap;font-size:12px;margin-top:8px">${series.map(z=>`<span><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${z.color};margin-right:5px"></i>${z.name}</span>`).join("")}</div><small class="mu">Tap or click any coloured point to see the exact value for that month. The chart uses recorded monthly entries; months without entries appear as zero.</small></div></details>`;
+ return `<section class="c" id="monthFlowChart"><h2>Monthly trends · Income, expenses &amp; investments</h2><div style="overflow-x:auto"><svg class="chart-visual" viewBox="0 0 ${W} ${H}" role="img" aria-label="Monthly trend lines for income, expenses and investments" style="width:100%;min-width:320px;height:auto;display:block">${grid}${lines}${labels}</svg></div><div class="mu" style="display:flex;gap:16px;flex-wrap:wrap;font-size:12px;margin-top:8px">${series.map(z=>`<span><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${z.color};margin-right:5px"></i>${z.name}</span>`).join("")}</div><small class="mu">Tap or click any coloured point to see the exact value for that month. The chart uses recorded monthly entries; months without entries appear as zero.</small></section>`;
 }
 const views={
 home(){const t=mt(cur),iv=invStats().value,ln=S.loans.filter(l=>!l.closed).reduce((a,l)=>a+outs(l,cur),0),cd=ccLiab(),gv=goldVal(),pv=S.prop.reduce((a,x)=>a+num(x.val),0),bb=bankTot(cur),nw=iv+gv+pv+bb+lentTotal()-ln-cd;
@@ -1421,8 +1452,8 @@ S.inv.forEach(x=>{if(x.t==="FD"&&!x.closed&&x.mat&&x.mat<=today())al.push(`📅 
 const ast=iv+gv+pv+bb+lentTotal(),rate=Math.max(0,Math.min(100,Math.round(t.rate*100)));
 return`<section class="hero" style="cursor:pointer" role="button" tabindex="0" onclick="openBD('networth')" onkeydown="if(event.key==='Enter')openBD('networth')" title="See what makes up your net worth"><div class="hero-top"><span>Net worth</span><span class="hero-chip">${MN[+cur.slice(5)-1]} ${cur.slice(0,4)}</span></div><div class="hero-val" data-count="${nw}">${fm(nw)}</div><div class="hero-split"><div><small>Total assets</small><b>${fm(ast)}</b></div><div><small>Loans &amp; card dues</small><b>${fm(ln+cd)}</b></div></div></section>
 <section class="stats"><div class="stat" role="button" tabindex="0" style="cursor:pointer" onclick="openBD('income')" onkeydown="if(event.key==='Enter')openBD('income')"><div class="ic i1">💰</div><span>Income</span><b>${fm(t.inc)}</b></div><div class="stat" role="button" tabindex="0" style="cursor:pointer" onclick="openBD('cards')" onkeydown="if(event.key==='Enter')openBD('cards')"><div class="ic i2">💳</div><span>Card bills</span><b>${fm(t.cc)}</b></div><div class="stat" role="button" tabindex="0" style="cursor:pointer" onclick="openBD('emi')" onkeydown="if(event.key==='Enter')openBD('emi')"><div class="ic i3">🏠</div><span>EMIs</span><b>${fm(t.emi)}</b></div><div class="stat" role="button" tabindex="0" style="cursor:pointer" onclick="openBD('surplus')" onkeydown="if(event.key==='Enter')openBD('surplus')"><div class="ic i4">🎯</div><span>Saved · ${rate}% of income</span><b class="${t.saved<0?"neg":"pos"}">${fm(t.saved)}</b><div class="bar"><i style="width:${rate}%"></i></div></div></section>
-<div class="c"><h2>Needs your attention</h2><div class="attn">${al.length?al.map(a=>`<div class="attn-i">${a}</div>`).join(""):'<div class="attn-ok"><i></i>All clear. Nothing due in the next week.</div>'}</div></div>
-${ccSection()}<div id="assetTrend">${assetTrendCard()}</div>${assetsCard()}${invCard()}${yearTable()}`},
+<div class="home-grid"><section class="c"><h2>Needs your attention</h2><div class="attn">${al.length?al.map(a=>`<div class="attn-i">${a}</div>`).join(""):'<div class="attn-ok"><i></i>All clear. Nothing due in the next week.</div>'}</div></section>${ccSection()}</div>
+${assetsCard()}${invCard()}<details class="c overview-history"><summary><span>History &amp; trends</span><span class="mu">Monthly assets, loans and savings</span></summary><div class="overview-history-content"><div class="home-grid"><div id="assetTrend">${assetTrendCard()}</div>${yearTable()}</div></div></details>`},
 month(){const t=mt(cur);return`<section class="mhero" id="monthKpis">${monthKpisHtml(t)}</section>${monthFlowChart(cur)}${incBlock()}${spendBlock()}<div class="c month-result" id="live"></div>`},
 expenses(){return expensesPage()},
 ledger(){return ledgerPage()},
@@ -1444,7 +1475,7 @@ function sortAsset(k){if(assetSort.key===k)assetSort.dir=assetSort.dir==="asc"?"
 function assetCell(kind,i,key,value){const x=S[kind][i];if(!x)return;x[key]=value;if(kind==="gold"&&key==="k")x.k=Number(value);save();live()}
 function addAssetRow(kind){if(kind==="gold"||kind==="silver")S.gold.push({id:uid(),name:"",g:"",k:kind==="silver"?999:22,inv:"",date:"",shop:"",acct:"",notes:""});else S.prop.push({id:uid(),name:"",type:"Property",buy:"",val:"",date:"",addr:"",area:"",acct:"",notes:""});assetSort={key:"name",dir:"asc"};save();render()}
 function live(){if(dv&&dv.k=="ppf")return livePpf();if(tab=="loans")return liveLoans();if(tab=="bank")return liveBank();if(tab=="cards")liveCards();if(tab=="gold"){const h=$("#goldHero");if(h)h.outerHTML=goldHero()}const L=$("#live");if(!L)return;const t=mt(cur);const mk=$("#monthKpis");if(mk)mk.innerHTML=monthKpisHtml(t);const flow=$("#monthFlowChart");if(flow)flow.outerHTML=monthFlowChart(cur);
-if(tab=="month")L.innerHTML='<details class="month-breakdown"><summary>Monthly breakdown <span class="mu">Income, expenses and savings</span></summary>'+byWho()+row("Total income",fm(t.inc))+`<div style="cursor:pointer" onclick="go('expenses')" title="See every expense">`+row("Total expenses ›",fm(t.expenses))+"</div>"+row("  Credit card statements",fm(t.expenseParts.cc))+row("  Loan EMIs / prepayments",fm(t.expenseParts.emi))+row("  Event payments",fm(t.expenseParts.events))+row("  Gold / silver purchases",fm(t.expenseParts.metals))+row("  Property purchases",fm(t.expenseParts.property))+row("  Reconciled bank expenses",fm(t.expenseParts.reconciled))+row("Invested",fm(t.inv))+(invProceeds(cur)?row("Investment proceeds received (not income)",fm(invProceeds(cur))):"")+row("Surplus cash",fm(t.sur),t.sur<0?"neg":"pos")+row("Total saved",fm(t.saved)+" ("+Math.round(t.rate*100)+"%)")+"</details>";
+if(tab=="month")L.innerHTML="<h2>Result</h2>"+byWho()+row("Total income",fm(t.inc))+`<div style="cursor:pointer" onclick="go('expenses')" title="See every expense">`+row("Total expenses ›",fm(t.expenses))+"</div>"+row("  Credit card statements",fm(t.expenseParts.cc))+row("  Loan EMIs / prepayments",fm(t.expenseParts.emi))+row("  Event payments",fm(t.expenseParts.events))+row("  Gold / silver purchases",fm(t.expenseParts.metals))+row("  Property purchases",fm(t.expenseParts.property))+row("  Reconciled bank expenses",fm(t.expenseParts.reconciled))+row("Invested",fm(t.inv))+(invProceeds(cur)?row("Investment proceeds received (not income)",fm(invProceeds(cur))):"")+row("Surplus cash",fm(t.sur),t.sur<0?"neg":"pos")+row("Total saved",fm(t.saved)+" ("+Math.round(t.rate*100)+"%)");
 if(tab=="gold"){
 const gItems=S.gold.map((x,i)=>({x,i})),pItems=S.prop.map((x,i)=>({x,i}));
 const sortRows=(arr,key)=>arr.sort((a,b)=>{const av=a.x[key]??"",bv=b.x[key]??"";const n1=Number(av),n2=Number(bv);const c=av!==""&&bv!==""&&Number.isFinite(n1)&&Number.isFinite(n2)?n1-n2:String(av).localeCompare(String(bv),undefined,{numeric:true,sensitivity:"base"});return (assetSort.dir==="desc"?-1:1)*c});
@@ -1598,59 +1629,4 @@ boot();
 .month-income-table td input,.month-income-table td select{width:100%;min-width:0;box-sizing:border-box}
 .month-income-table td:nth-child(3) input{min-width:145px}
 .month-income-table td:nth-child(4) select{min-width:190px}
-</style>
-
-<style>
-/* Keep the month view focused on the entries, with mobile-friendly rows. */
-.pg[data-view="month"]>.c,.pg[data-view="month"]>.month-entry{padding:14px 16px;margin-bottom:11px;border-radius:14px;box-shadow:0 1px 3px rgba(23,32,51,.04)}
-.pg[data-view="month"] .mhero{padding:16px;border-radius:15px;box-shadow:0 1px 3px rgba(23,32,51,.05)}
-.pg[data-view="month"] .mhero::before{display:none}
-.pg[data-view="month"] .month-trends{padding:0}
-.month-trends summary{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 15px;list-style:none;font-size:13px;font-weight:650;cursor:pointer}
-.month-trends summary::-webkit-details-marker{display:none}
-.month-trends summary::after{content:"＋";color:var(--ac);font-size:17px}
-.month-trends[open] summary::after{content:"−"}
-.month-trends summary .mu{font-size:11px;font-weight:500;text-align:right}
-.month-trends-content{padding:0 15px 14px}
-.pg[data-view="month"] .panel-tools{display:none}
-.month-breakdown summary{display:flex;justify-content:space-between;align-items:center;gap:12px;list-style:none;font-size:13px;font-weight:650;cursor:pointer}
-.month-breakdown summary::-webkit-details-marker{display:none}
-.month-breakdown summary::after{content:"＋";color:var(--ac);font-size:17px}
-.month-breakdown[open] summary::after{content:"−"}
-.month-breakdown summary .mu{font-size:11px;font-weight:500;text-align:right}
-.month-income-row{grid-template-columns:minmax(0,1.25fr) minmax(110px,.75fr) minmax(135px,.9fr) minmax(150px,1.1fr) 30px;gap:10px;align-items:end;padding:12px 0;border-top:1px solid var(--bd)}
-.month-income-row>div{min-width:0}
-.month-income-row input,.month-income-row select{width:100%;min-width:0;min-height:40px;padding:8px 10px;font-size:14px}
-.month-income-row .x{min-height:36px}
-.month-credit-table{min-width:0;table-layout:fixed}
-.month-credit-table th:nth-child(4){width:30%}
-@media(max-width:620px){
- .pg[data-view="month"]>.c,.pg[data-view="month"]>.month-entry{padding:12px}
- .pg[data-view="month"] .mhero{padding:14px}
- .month-income-row{grid-template-columns:minmax(0,1fr) minmax(0,.8fr) 30px;gap:8px;padding:11px 0}
- .month-income-row>div:nth-child(3){grid-column:1}
- .month-income-row>div:nth-child(4){grid-column:2}
- .month-income-row .x{grid-column:3;grid-row:1;align-self:center}
- .month-income-row input,.month-income-row select{font-size:16px}
- .month-credit-table{display:block;overflow:visible;white-space:normal}
- .month-credit-table thead{display:none}
- .month-credit-table tbody{display:block}
- .month-credit-table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:12px 0;border-bottom:1px solid var(--bd);white-space:normal}
- .month-credit-table tbody td{display:block;min-width:0;padding:0;border:0}
- .month-credit-table tbody td::before{display:block;margin-bottom:4px;color:var(--mu);font-size:10px;font-weight:600}
- .month-credit-table tbody td:nth-child(1){grid-column:1/-1}
- .month-credit-table tbody td:nth-child(1)::before{content:"Credit card"}
- .month-credit-table tbody td:nth-child(2)::before{content:"Statement amount"}
- .month-credit-table tbody td:nth-child(3)::before{content:"Paid this month"}
- .month-credit-table tbody td:nth-child(4){grid-column:1/-1}
- .month-credit-table tbody td:nth-child(4)::before{content:"Payment"}
- .month-credit-table td[colspan]{grid-column:1/-1}
- .month-credit-table td[colspan]::before{content:none}
- .month-credit-table td:nth-child(2) input{max-width:none;min-width:0}
- .month-card-more,.month-card-more[open]{margin-top:0}
-}
-@media(max-width:380px){
- .month-income-row{grid-template-columns:minmax(0,1fr) minmax(0,.85fr) 28px;gap:6px}
- .month-trends summary{align-items:flex-start}
-}
 </style>
