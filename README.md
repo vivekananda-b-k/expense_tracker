@@ -28,7 +28,7 @@ A personal finance app that runs entirely in the browser, with `index.html` as t
 ## Getting started
 
 1. Open `index.html` in a modern browser (Chrome, Edge, Safari or Firefox). To use it on a phone, host the file anywhere that serves static files, or open it from your device.
-2. Enter your Sheet sync key (or choose **Skip** to work on this device only), then create or sign in with an app user ID and 6-digit PIN.
+2. Enter a user ID and your Google Sheet key. Choose **Use offline** to work on this device only. The user ID labels audit entries; there is no separate app password.
 3. Add your **bank accounts** first. Then add income on **This month**, and add cards, loans, investments and events as needed.
 4. Use the menu pill at the bottom of the screen to move between pages.
 
@@ -38,7 +38,7 @@ Nothing is installed and nothing leaves your device unless you unlock Google She
 
 | Purpose | Service | When |
 |---|---|---|
-| Backup and multi-device sync | Your Google Apps Script web app (the address is the `SYNC_URL` constant in `js/sync.js`) | Only after you sign in with your secret key |
+| Backup and multi-device sync | Your Google Apps Script web app (the address is the `SYNC_URL` constant in `js/sync.js`) | Only after you enter your Google Sheet key |
 | Mutual fund NAV refresh | `api.mfapi.in` | Only when you tap **Refresh fund NAVs** |
 
 ---
@@ -116,7 +116,7 @@ Plan weddings, trips or any event with a maximum spend. Each expense can have se
 - Export the whole ledger as CSV.
 
 ### Google Sheet page
-Manage Sheet sync and app users, switch users, refresh from the Sheet, and review recent changes with their user ID and timestamp.
+Manage Sheet sync, set the user ID used for audit attribution, refresh from the Sheet, and review recent changes with their user ID and timestamp.
 
 ---
 
@@ -163,12 +163,11 @@ All data is one JSON document (the variable `S` in the code).
 | `events` | Events, their expenses and payments |
 | `ledger`, `ledgerLog` | The transaction ledger and its history |
 | `history` | Monthly snapshots used by trend charts |
-| `accounts` | App user IDs and salted PIN hashes |
 | `auditLog` | User IDs, timestamps, actions and changed paths |
 
 **On your device:** the document is saved in the browser's local storage under the key `mt` after every change.
 
-**In Google Sheets:** after you sign in, the same document is synced to your Sheet, along with readable summary tabs (see below).
+**In Google Sheets:** after you enter the Sheet key, the same document is synced to your Sheet, along with readable summary tabs (see below).
 
 Calculated values are not stored. Loan balances, interest and principal splits, FD values, bank and card balances and all totals are recomputed each time.
 
@@ -194,12 +193,13 @@ To use your own Sheet, deploy your own Apps Script and set the `SYNC_URL` consta
 ## Security and privacy
 
 - Your secret key is held only in the browser tab (session storage), never in local storage and never in the file.
-- App PINs are stored as salted PBKDF2 hashes, not plain text. The 6-digit PIN is a convenience sign-in, not server-enforced security; anyone with access to the Sheet or sync key can bypass it.
-- You are signed out automatically after 5 minutes without activity, with a warning 30 seconds before.
-- **Lock sync** removes the key immediately. Changes then stay on the device until you sign in again.
+- The user ID is supplied by the user and is for audit attribution only; it is not verified by the Sheet backend. The Google Sheet key continues to authorize sync.
+- Legacy app account PIN hashes are removed from the active document and are cleared from the Sheet on the next successful sync. Historical audit entries are retained.
+- Google Sheet sync locks automatically after 5 minutes without activity, with a warning 30 seconds before.
+- **Lock sync** removes the key immediately. Changes then stay on the device until you enter the key again.
 - Data on the device is stored unencrypted in the browser's local storage. Anyone with access to your browser profile can read it. Use a device passcode and avoid shared browsers.
 - Anyone who has the Apps Script address and your secret key can read your Sheet data, so choose a strong key and do not share the address.
-- Clearing browser data removes the on-device copy. If you never signed in to sync, use **Export backup** first.
+- Clearing browser data removes the on-device copy. If you have never connected Sheet sync, use **Export backup** first.
 
 ---
 
@@ -223,10 +223,10 @@ Each HTML file owns its page template and loads the shared assets:
 
 1. `styles.css` — design tokens, component and page styles, dark mode and reduced-motion rules.
 2. `js/core.js` — shared state, formatting, calculations and common helpers.
-3. `js/sync.js` — app sign-in, Sheet sync, merging, audit logging, backup and import.
+3. `js/sync.js` — Sheet-key sync, user-ID audit logging, merging, backup and import.
 4. `js/app.js` — shared ledger operations, forms, reports, navigation and boot.
 
-The page template is declared before the shared classic scripts so existing inline UI handlers and shared globals continue to work. Navigation opens the corresponding HTML file and keeps the current month, test mode and signed-in user for the current browser tab.
+The page template is declared before the shared classic scripts so existing inline UI handlers and shared globals continue to work. Navigation opens the corresponding HTML file and keeps the current month, test mode and audit user ID for the current browser tab.
 
 Conventions: amounts are plain numbers in rupees; months are `YYYY-MM`; dates are `YYYY-MM-DD`; entries use short string ids.
 
@@ -257,9 +257,9 @@ Conventions: amounts are plain numbers in rupees; months are `YYYY-MM`; dates ar
 
 | Symptom | What to check |
 |---|---|
-| Sync says "Locked" or "Not signed in" | Tap Save or open the Sheet page and enter your secret key. |
+| Sync says "Locked" or "Not connected" | Tap Save or open the Sheet page and enter your user ID and Google Sheet key. |
 | "Sync failed" | Check your connection and that your Apps Script is deployed and accepts the key. Data is safe on the device and retries. |
 | Report window does not open | Allow pop-ups for the page. |
 | A balance looks wrong on first view | Pick the month, then check the day-by-day statement for entries dated on the wrong day. |
 | A bank shows "payments with no account selected" | Open the payment and choose a bank, or mark it as cash. |
-| Data missing after clearing the browser | Restore from **Import backup**, or sign in and refresh from the Sheet. |
+| Data missing after clearing the browser | Restore from **Import backup**, or enter your user ID and Sheet key, then refresh from the Sheet. |
