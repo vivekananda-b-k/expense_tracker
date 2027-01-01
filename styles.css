@@ -393,6 +393,7 @@ aside.menu .mf{gap:6px;padding:8px 12px 12px;border-top:1px solid var(--bd)}asid
 .exp-tbl input[type=checkbox]{vertical-align:middle;margin:0}
 
 .stm td:nth-child(1),.stm td:nth-child(2),.stm th:nth-child(1),.stm th:nth-child(2){text-align:left!important}
+.bank-recon-wrap{overflow-x:auto}.bank-recon-name{padding:4px 8px 4px 0;border:0;background:none;color:var(--tx);font:inherit;font-weight:600;text-align:left;cursor:pointer}.bank-recon-name:hover{color:var(--ac);text-decoration:underline}.bank-recon-name:focus-visible{outline:2px solid var(--ac);outline-offset:2px;border-radius:4px}
 
 .pg .c .exp-wrap{width:100%}
 
