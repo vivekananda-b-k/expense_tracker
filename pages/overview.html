@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Money Tracker - Overview</title>
+<base href="../">
+<link rel="stylesheet" href="styles.css"></head><body data-page="home">
+<div class="scrim" id="scrim" onclick="requestMenuClose()"></div>
+<aside class="menu" id="menu"><div class="mh"><span>Go to</span><button class="ib" onclick="requestMenuClose()" aria-label="Close menu">✕</button></div><nav id="nav"></nav>
+<div class="mf"><button class="b ghost sm" onclick="exp()" title="Export backup">⬇ Backup</button><label class="b ghost sm" style="cursor:pointer;margin:0;text-align:center" title="Import backup">⬆ Import<input type="file" accept=".json" style="display:none" onchange="imp(this)"></label><button class="b ghost sm" onclick="addAccount()" title="Add user account">＋ User</button><button class="b ghost sm" onclick="switchUser()" title="Switch signed-in user">👤 Switch</button><button class="b ghost sm" onclick="lockNow();menu(false)" title="Lock sync">🔒 Lock</button></div></aside>
+<button class="dock" id="menuFab" onclick="menu(!$('#menu').classList.contains('open'))" aria-label="Open navigation menu" aria-expanded="false" aria-controls="menu"><span class="dk-ic" id="dkIc">🏠</span><span class="dk-t" id="dkT">Overview</span><span class="dk-chev" aria-hidden="true"></span></button>
+<div class="main"><header class="hd"><button class="ib" id="hb" onclick="hbClick()" aria-label="Back">←</button><div class="ht"><h1 id="ttl">Overview</h1><small id="st">Loading…</small></div><div class="hs"><button class="ib" onclick="refreshNow()" title="Refresh from the Sheet">🔄<i>Refresh</i></button><button class="ib pri" onclick="saveNow()" title="Save to the Sheet">💾<i>Save</i></button></div></header>
+<div class="ms" id="mstrip"><button class="ib" onclick="mv(-1)">◀</button><select id="ms"></select><select id="ys"></select><button class="ib" onclick="mv(1)">▶</button></div>
+<main id="v" class="pg"></main></div><div id="chartTip" class="chart-tip" role="status" aria-live="polite"></div>
+<script>
+window.MONEY_TRACKER_PAGE_KEY="home";
+window.MONEY_TRACKER_PAGE_VIEW = function(){const t=mt(cur),iv=invStats().value,ln=S.loans.filter(l=>!l.closed).reduce((a,l)=>a+outs(l,cur),0),cd=ccLiab(),gv=goldVal(),pv=S.prop.reduce((a,x)=>a+num(x.val),0),bb=bankTot(cur),nw=iv+gv+pv+bb+lentTotal()-ln-cd;
+const al=[];{const u=unpaidPrev();if(u)al.push(`💳 ${u} card bill(s) past the due date and not marked paid`)}payables().filter(x=>!x.b.pd&&dayDiff(x.due)>=0&&dayDiff(x.due)<=7).forEach(x=>al.push(`💳 ${esc(x.c.name)} ${fm(x.b.s)} due ${fmtD(x.due)}`));
+S.inv.forEach(x=>{if(x.mat){const d=Math.round((new Date(x.mat)-new Date())/864e5);if(d>=0&&d<=30)al.push(`📅 ${esc(x.name)} matures ${dt(new Date(x.mat))}`)}});
+S.inv.forEach(x=>{if(x.t==="FD"&&!x.closed&&x.mat&&x.mat<=today())al.push(`📅 ${esc(x.name)} FD matured on ${fmtD(x.mat)}. <a href="#" onclick="go('wealth');return false" style="color:var(--ac);font-weight:600">Reinvest or close it</a>`)});bondAlerts(al);evAlerts(al);S.loans.filter(l=>!l.closed).forEach(l=>{if(l.day){const n=nxt(num(l.day));if(n.days<=7)al.push(`🏠 ${esc(l.name)} EMI ${dt(n.t)}`)}});
+const ast=iv+gv+pv+bb+lentTotal(),rate=Math.max(0,Math.min(100,Math.round(t.rate*100)));
+return`<section class="hero" style="cursor:pointer" role="button" tabindex="0" onclick="openBD('networth')" onkeydown="if(event.key==='Enter')openBD('networth')" title="See what makes up your net worth"><div class="hero-top"><span>Net worth</span><span class="hero-chip">${MN[+cur.slice(5)-1]} ${cur.slice(0,4)}</span></div><div class="hero-val" data-count="${nw}">${fm(nw)}</div><div class="hero-split"><div><small>Total assets</small><b>${fm(ast)}</b></div><div><small>Loans &amp; card dues</small><b>${fm(ln+cd)}</b></div></div></section>
+<section class="stats"><div class="stat" role="button" tabindex="0" style="cursor:pointer" onclick="openBD('income')" onkeydown="if(event.key==='Enter')openBD('income')"><div class="ic i1">💰</div><span>Income</span><b>${fm(t.inc)}</b></div><div class="stat" role="button" tabindex="0" style="cursor:pointer" onclick="openBD('cards')" onkeydown="if(event.key==='Enter')openBD('cards')"><div class="ic i2">💳</div><span>Card bills</span><b>${fm(t.cc)}</b></div><div class="stat" role="button" tabindex="0" style="cursor:pointer" onclick="openBD('emi')" onkeydown="if(event.key==='Enter')openBD('emi')"><div class="ic i3">🏠</div><span>EMIs</span><b>${fm(t.emi)}</b></div><div class="stat" role="button" tabindex="0" style="cursor:pointer" onclick="openBD('surplus')" onkeydown="if(event.key==='Enter')openBD('surplus')"><div class="ic i4">🎯</div><span>Saved · ${rate}% of income</span><b class="${t.saved<0?"neg":"pos"}">${fm(t.saved)}</b><div class="bar"><i style="width:${rate}%"></i></div></div></section>
+<div class="home-grid"><section class="c"><h2>Needs your attention</h2><div class="attn">${al.length?al.map(a=>`<div class="attn-i">${a}</div>`).join(""):'<div class="attn-ok"><i></i>All clear. Nothing due in the next week.</div>'}</div></section>${ccSection()}</div>
+${assetsCard()}${invCard()}<details class="c overview-history"><summary><span>History &amp; trends</span><span class="mu">Monthly assets, loans and savings</span></summary><div class="overview-history-content"><div class="home-grid"><div id="assetTrend">${assetTrendCard()}</div>${yearTable()}</div></div></details>`};
+</script>
+<script src="js/core.js"></script>
+<script src="js/sync.js"></script>
+<script src="js/app.js"></script></body></html>

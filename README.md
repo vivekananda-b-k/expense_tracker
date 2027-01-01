@@ -1,8 +1,8 @@
 # Money Tracker
 
-A personal finance app that runs entirely in the browser from one file, `index.html`. It tracks income, expenses, bank accounts, credit cards, loans, money you have lent, investments, gold, property and events, and keeps every rupee reconciled against a transaction ledger. Data is saved on your device and can be backed up to your own Google Sheet.
+A personal finance app that runs entirely in the browser, with `index.html` as the entry point. It tracks income, expenses, bank accounts, credit cards, loans, money you have lent, investments, gold, property and events, and keeps every rupee reconciled against a transaction ledger. Data is saved on your device and can be backed up to your own Google Sheet.
 
-- Single file: HTML, CSS and JavaScript. No build step, no framework, no npm packages.
+- Static files: HTML, CSS and JavaScript. No build step, framework or npm packages.
 - Currency is Indian rupees (₹), formatted in the Indian grouping style (₹12,34,567).
 - Works on phones and desktops, in light and dark mode, and respects the "reduce motion" setting.
 
@@ -28,7 +28,7 @@ A personal finance app that runs entirely in the browser from one file, `index.h
 ## Getting started
 
 1. Open `index.html` in a modern browser (Chrome, Edge, Safari or Firefox). To use it on a phone, host the file anywhere that serves static files, or open it from your device.
-2. At the sign-in prompt, either enter your secret key to sync with Google Sheets, or choose **Skip** to work on this device only.
+2. Enter your Sheet sync key (or choose **Skip** to work on this device only), then create or sign in with an app user ID and 6-digit PIN.
 3. Add your **bank accounts** first. Then add income on **This month**, and add cards, loans, investments and events as needed.
 4. Use the menu pill at the bottom of the screen to move between pages.
 
@@ -38,7 +38,7 @@ Nothing is installed and nothing leaves your device unless you unlock Google She
 
 | Purpose | Service | When |
 |---|---|---|
-| Backup and multi-device sync | Your Google Apps Script web app (the address is the `SYNC_URL` constant in `index.html`) | Only after you sign in with your secret key |
+| Backup and multi-device sync | Your Google Apps Script web app (the address is the `SYNC_URL` constant in `js/sync.js`) | Only after you sign in with your secret key |
 | Mutual fund NAV refresh | `api.mfapi.in` | Only when you tap **Refresh fund NAVs** |
 
 ---
@@ -116,7 +116,7 @@ Plan weddings, trips or any event with a maximum spend. Each expense can have se
 - Export the whole ledger as CSV.
 
 ### Google Sheet page
-Sign in, sign out, lock sync, refresh from the Sheet, and see the sync status.
+Manage Sheet sync and app users, switch users, refresh from the Sheet, and review recent changes with their user ID and timestamp.
 
 ---
 
@@ -163,6 +163,8 @@ All data is one JSON document (the variable `S` in the code).
 | `events` | Events, their expenses and payments |
 | `ledger`, `ledgerLog` | The transaction ledger and its history |
 | `history` | Monthly snapshots used by trend charts |
+| `accounts` | App user IDs and salted PIN hashes |
+| `auditLog` | User IDs, timestamps, actions and changed paths |
 
 **On your device:** the document is saved in the browser's local storage under the key `mt` after every change.
 
@@ -185,13 +187,14 @@ The app writes these summary tabs on every sync: `Monthly`, `Investments`, `Loan
 
 **Offline:** if a sync fails, the data stays on the device and the app retries on the next save.
 
-To use your own Sheet, deploy your own Apps Script and set the `SYNC_URL` constant in the script section of `index.html` (search for `SYNC_URL`).
+To use your own Sheet, deploy your own Apps Script and set the `SYNC_URL` constant in `js/sync.js` (search for `SYNC_URL`).
 
 ---
 
 ## Security and privacy
 
 - Your secret key is held only in the browser tab (session storage), never in local storage and never in the file.
+- App PINs are stored as salted PBKDF2 hashes, not plain text. The 6-digit PIN is a convenience sign-in, not server-enforced security; anyone with access to the Sheet or sync key can bypass it.
 - You are signed out automatically after 5 minutes without activity, with a warning 30 seconds before.
 - **Lock sync** removes the key immediately. Changes then stay on the device until you sign in again.
 - Data on the device is stored unencrypted in the browser's local storage. Anyone with access to your browser profile can read it. Use a device passcode and avoid shared browsers.
@@ -214,18 +217,16 @@ Allow pop-ups for the app so the report window can open.
 
 ## Code layout
 
-`index.html` contains, in order:
+`index.html` is the main entry point and contains the **This month** page. Each other top-level page has its own complete HTML file under `pages/`: `overview.html`, `credit-cards.html`, `investments.html`, `loans.html`, `gold-property.html`, `bank-accounts.html`, `events.html`, `google-sheet.html`, `expenses.html`, `transactions.html` and `details.html`.
 
-1. **Styles:** design tokens (colours, radius, shadows), then layered styles for each area, dark mode, and reduced-motion rules.
-2. **Markup:** the page shell (header, month selector, content area, menu pill and menu sheet).
-3. **Script:**
-   - **State and helpers:** the `S` document, formatting (`fm`, `fmtD`), `save`, `render`, navigation (`go`, `openDetail`).
-   - **Sync:** sign-in, `pull`, `push`, merge logic, idle sign-out, backup and import.
-   - **Calculations:** month totals (`mt`), loans (`lrow`), investments (`curVal`, `costOf`, `invStats`), FD values.
-   - **Ledger:** `ledgerDerive`, `ledgerSync`, `ledgerMonth`, and the bank and card helpers built on it (`brow`, `bankOutItems`, `bankInItems`, `crow`).
-   - **Views:** one function per page in the `views` object (`home`, `month`, `bank`, `cards`, `loans`, `wealth`, `gold`, `events`, `ledger`, `expenses`, `breakdown`, `sync`), plus detail pages and dialogs.
-   - **Reports:** `reportShell`, `openReport`, `exportRecord`.
-   - **Boot:** loads saved data, signs in, and renders the first page.
+Each HTML file owns its page template and loads the shared assets:
+
+1. `styles.css` — design tokens, component and page styles, dark mode and reduced-motion rules.
+2. `js/core.js` — shared state, formatting, calculations and common helpers.
+3. `js/sync.js` — app sign-in, Sheet sync, merging, audit logging, backup and import.
+4. `js/app.js` — shared ledger operations, forms, reports, navigation and boot.
+
+The page template is declared before the shared classic scripts so existing inline UI handlers and shared globals continue to work. Navigation opens the corresponding HTML file and keeps the current month, test mode and signed-in user for the current browser tab.
 
 Conventions: amounts are plain numbers in rupees; months are `YYYY-MM`; dates are `YYYY-MM-DD`; entries use short string ids.
 
@@ -248,7 +249,7 @@ Conventions: amounts are plain numbers in rupees; months are `YYYY-MM`; dates ar
 - Automatic ledger entries are edited where you recorded them (for example the event payment or the card bill), not on the Transactions page.
 - Editing a loan's base terms (opening balance, rate, EMI) recalculates all its months. For a bank rate change, use the monthly rate entry instead.
 - Monthly snapshots used by trend charts only record the state from when you saved.
-- It is a single-user app and has no accounts or permissions of its own.
+- App user authentication is client-side convenience only; it does not provide server-side permissions or tamper-proof attribution.
 
 ---
 

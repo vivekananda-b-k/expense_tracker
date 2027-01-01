@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Money Tracker - Details</title>
+<base href="../">
+<link rel="stylesheet" href="styles.css"></head><body data-page="breakdown">
+<div class="scrim" id="scrim" onclick="requestMenuClose()"></div>
+<aside class="menu" id="menu"><div class="mh"><span>Go to</span><button class="ib" onclick="requestMenuClose()" aria-label="Close menu">✕</button></div><nav id="nav"></nav>
+<div class="mf"><button class="b ghost sm" onclick="exp()" title="Export backup">⬇ Backup</button><label class="b ghost sm" style="cursor:pointer;margin:0;text-align:center" title="Import backup">⬆ Import<input type="file" accept=".json" style="display:none" onchange="imp(this)"></label><button class="b ghost sm" onclick="addAccount()" title="Add user account">＋ User</button><button class="b ghost sm" onclick="switchUser()" title="Switch signed-in user">👤 Switch</button><button class="b ghost sm" onclick="lockNow();menu(false)" title="Lock sync">🔒 Lock</button></div></aside>
+<button class="dock" id="menuFab" onclick="menu(!$('#menu').classList.contains('open'))" aria-label="Open navigation menu" aria-expanded="false" aria-controls="menu"><span class="dk-ic" id="dkIc">🏠</span><span class="dk-t" id="dkT">Overview</span><span class="dk-chev" aria-hidden="true"></span></button>
+<div class="main"><header class="hd"><button class="ib" id="hb" onclick="hbClick()" aria-label="Back">←</button><div class="ht"><h1 id="ttl">Overview</h1><small id="st">Loading…</small></div><div class="hs"><button class="ib" onclick="refreshNow()" title="Refresh from the Sheet">🔄<i>Refresh</i></button><button class="ib pri" onclick="saveNow()" title="Save to the Sheet">💾<i>Save</i></button></div></header>
+<div class="ms" id="mstrip"><button class="ib" onclick="mv(-1)">◀</button><select id="ms"></select><select id="ys"></select><button class="ib" onclick="mv(1)">▶</button></div>
+<main id="v" class="pg"></main></div><div id="chartTip" class="chart-tip" role="status" aria-live="polite"></div>
+<script>
+window.MONEY_TRACKER_PAGE_KEY="breakdown";
+window.MONEY_TRACKER_PAGE_VIEW = function(){return bdPage()};
+</script>
+<script src="js/core.js"></script>
+<script src="js/sync.js"></script>
+<script src="js/app.js"></script></body></html>

@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Money Tracker - Google Sheet</title>
+<base href="../">
+<link rel="stylesheet" href="styles.css"></head><body data-page="sync">
+<div class="scrim" id="scrim" onclick="requestMenuClose()"></div>
+<aside class="menu" id="menu"><div class="mh"><span>Go to</span><button class="ib" onclick="requestMenuClose()" aria-label="Close menu">✕</button></div><nav id="nav"></nav>
+<div class="mf"><button class="b ghost sm" onclick="exp()" title="Export backup">⬇ Backup</button><label class="b ghost sm" style="cursor:pointer;margin:0;text-align:center" title="Import backup">⬆ Import<input type="file" accept=".json" style="display:none" onchange="imp(this)"></label><button class="b ghost sm" onclick="addAccount()" title="Add user account">＋ User</button><button class="b ghost sm" onclick="switchUser()" title="Switch signed-in user">👤 Switch</button><button class="b ghost sm" onclick="lockNow();menu(false)" title="Lock sync">🔒 Lock</button></div></aside>
+<button class="dock" id="menuFab" onclick="menu(!$('#menu').classList.contains('open'))" aria-label="Open navigation menu" aria-expanded="false" aria-controls="menu"><span class="dk-ic" id="dkIc">🏠</span><span class="dk-t" id="dkT">Overview</span><span class="dk-chev" aria-hidden="true"></span></button>
+<div class="main"><header class="hd"><button class="ib" id="hb" onclick="hbClick()" aria-label="Back">←</button><div class="ht"><h1 id="ttl">Overview</h1><small id="st">Loading…</small></div><div class="hs"><button class="ib" onclick="refreshNow()" title="Refresh from the Sheet">🔄<i>Refresh</i></button><button class="ib pri" onclick="saveNow()" title="Save to the Sheet">💾<i>Save</i></button></div></header>
+<div class="ms" id="mstrip"><button class="ib" onclick="mv(-1)">◀</button><select id="ms"></select><select id="ys"></select><button class="ib" onclick="mv(1)">▶</button></div>
+<main id="v" class="pg"></main></div><div id="chartTip" class="chart-tip" role="status" aria-live="polite"></div>
+<script>
+window.MONEY_TRACKER_PAGE_KEY="sync";
+window.MONEY_TRACKER_PAGE_VIEW = function(){const audit=(S.auditLog||[]).slice().reverse().slice(0,30),accounts=S.accounts||[];return`<div class="c"><h2>Google Sheet backend</h2><p>${TEST_MODE?'<b class="wn">Local test mode.</b> No Sheet requests are made.':KEY?'<b class="pos">Unlocked.</b> Changes are saved to your Google Sheet.':'<b class="wn">Locked.</b> Changes are saved on this device only.'}</p><p>${TEST_MODE?'<button class="b" disabled>Sheet sync disabled</button>':`<button class="b" onclick="${KEY?"pushNow()":"unlockNow()"}">${KEY?"Sync now":"Enter secret key"}</button> ${KEY?'<button class="b" style="background:var(--mu)" onclick="lockNow()">Lock</button>':""}`}</p><p class="mu">Signed in as ${esc(AUTH_USER?.userName||"")}. ${esc(sm)}</p><small class="mu">User passwords are stored as salted PBKDF2 hashes inside the app data synced to the Sheet. This is a convenience sign-in and audit trail, not server-enforced access control. The existing Sheet sync key is still required to sync.</small></div><section class="c"><h2>App users</h2><p class="mu">${accounts.length?accounts.map(a=>esc(a.userName)).join(" · "):"No accounts yet."}</p><button class="b sm" onclick="addAccount()">＋ Add user</button></section><section class="c"><h2>Recent changes</h2>${audit.length?audit.map(a=>`<div class="r" style="align-items:flex-start"><span><b>${esc(a.userName||a.userId||"Unknown")}</b><br><small>${(a.changes||[]).slice(0,5).map(c=>`${esc(c.action)} · ${esc(c.path)}`).join("<br>")}${(a.changes||[]).length>5?`<br>+ ${(a.changes||[]).length-5} more field change(s)`:""}</small></span><small>${esc(new Date(a.at).toLocaleString())}</small></div>`).join(""):'<p class="mu">New changes will be listed here. Existing records are not attributed retroactively.</p>'}</section>`};
+</script>
+<script src="js/core.js"></script>
+<script src="js/sync.js"></script>
+<script src="js/app.js"></script></body></html>
