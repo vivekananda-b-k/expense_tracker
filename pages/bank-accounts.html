@@ -13,7 +13,7 @@
 <main id="v" class="pg"></main></div><div id="chartTip" class="chart-tip" role="status" aria-live="polite"></div>
 <script>
 window.MONEY_TRACKER_PAGE_KEY="bank";
-window.MONEY_TRACKER_PAGE_VIEW = function(){return`${bankChartCard()}<div class="c" id="bt">${btBody()}</div><div class="act"><button class="b" onclick="openForm('banks')">+ Add account</button><button class="b ghost" onclick="bankTransfer()">⇄ Transfer</button></div><div class="c"><small class="mu">Tracked income and recorded payments are added automatically when an account is selected. Enter only other credits / transfers and untracked debits here—do not duplicate income or payments already logged elsewhere. Then enter the statement closing balance to reconcile.</small></div>`};
+window.MONEY_TRACKER_PAGE_VIEW = function(){return`<div class="c" id="bt">${btBody()}</div><div class="act"><button class="b" onclick="openForm('banks')">+ Add account</button><button class="b ghost" onclick="bankTransfer()">⇄ Transfer</button></div>${bankReconciliationTable()}${bankChartCard()}`};
 </script>
 <script src="js/core.js"></script>
 <script src="js/sync.js"></script>
