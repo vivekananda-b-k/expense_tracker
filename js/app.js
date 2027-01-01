@@ -583,9 +583,20 @@ function lfSave(){lfRead();const f=LF,amt=num(f.a),err=m=>{const e=$("#lf_err");
  if(f.id){const e=L.find(x=>x.id===f.id);if(!e)return;const b=lsnap(e);Object.keys(base).forEach(k=>{if(base[k]===""||base[k]===false)delete e[k]});Object.assign(e,base,{ver:e.ver+1,u:ts});if(!base.to)delete e.to;llog(e,"edited","",b)}
  else{const e={id:"M:"+uid(),key:"",...base,src:"manual",st:"posted",ver:1,c:ts,u:ts};L.push(e);llog(e,"posted","Added manually")}
  LF=null;save();render()}
-async function lfVoid(id,restore){const e=(S.ledger||[]).find(x=>x.id===id);if(!e||e.src!=="manual")return;
- if(!restore&&!(await sipConfirm("Void this entry?",`${e.kind} of ${fm(e.amt)} on ${fmtD(e.d)} will stop counting in balances and totals. It stays in the history and can be restored.`,"Void entry","Keep")))return;
- const b=lsnap(e);e.st=restore?"posted":"void";e.ver++;e.u=Date.now();llog(e,restore?"restored":"voided","",b);save();render()}
+async function lfVoid(id,restore,cancelTransfer=false){const e=(S.ledger||[]).find(x=>x.id===id);if(!e||e.src!=="manual"||cancelTransfer&&!e.to)return;
+ const action=cancelTransfer?"Cancel transfer":"Void entry",title=cancelTransfer?"Cancel this transfer?":"Void this entry?",keep=cancelTransfer?"Keep transfer":"Keep";
+ if(!restore&&!(await sipConfirm(title,`${e.kind} of ${fm(e.amt)} on ${fmtD(e.d)} will stop counting in balances and totals. It stays in the history and can be restored.`,action,keep)))return;
+ const b=lsnap(e);e.st=restore?"posted":"void";e.ver++;e.u=Date.now();llog(e,restore?"restored":cancelTransfer?"cancelled":"voided","",b);save();render()}
+async function editBankTransfer(id){const e=(S.ledger||[]).find(x=>x.id===id);if(!e||e.src!=="manual"||!e.to)return;
+ const validFrom=new Set([...S.banks.map(b=>b.id),"demat"]),validTo=new Set([...S.banks.map(b=>b.id),...S.cards.map(c=>c.id),"demat"]),fromKnown=validFrom.has(e.acct),toKnown=validTo.has(e.to);
+ const fromOpts=(!fromKnown?`<option value="${esc(e.acct)}" selected>${esc(lname(e.acct))} (unavailable)</option>`:"")+S.banks.map(b=>`<option value="${esc(b.id)}" ${e.acct===b.id?"selected":""}>${esc(b.name)}</option>`).join("")+`<option value="demat" ${e.acct==="demat"?"selected":""}>Demat account</option>`;
+ const toOpts=(!toKnown?`<option value="${esc(e.to)}" selected>${esc(lname(e.to))} (unavailable)</option>`:"")+S.banks.map(b=>`<option value="${esc(b.id)}" ${e.to===b.id?"selected":""}>${esc(b.name)}</option>`).join("")+S.cards.map(c=>`<option value="${esc(c.id)}" ${e.to===c.id?"selected":""}>💳 ${esc(c.name)} (pay card)</option>`).join("")+`<option value="demat" ${e.to==="demat"?"selected":""}>Demat account</option>`;
+ const v=await askDialog({title:"Edit transfer",intro:"Changes update the linked account balances and keep a history of this transfer.",
+  body:`<label>Date</label><input type="date" data-k="d" value="${esc(e.d)}"><label>Amount (₹)</label><input type="number" data-k="a" min="0" step="0.01" value="${num(e.amt)}"><label>From account</label><select data-k="from">${fromOpts}</select><label>To account</label><select data-k="to">${toOpts}</select><label>Note (optional)</label><input data-k="desc" value="${esc(e.desc||"")}">`,
+  summary:v=>num(v.a)>0&&v.from&&v.to?`<b>${fm(num(v.a))}</b> moves from <b>${esc(lname(v.from))}</b> to <b>${esc(lname(v.to))}</b> on ${fmtD(v.d)}.`:"",
+  validate:v=>!v.d?"Choose a date.":!(num(v.a)>0)?"Enter an amount above zero.":!validFrom.has(v.from)?"Choose an active source account.":!validTo.has(v.to)?"Choose an active destination account.":v.from===v.to?"From and to accounts must be different.":"",ok:"Save changes"});
+ if(!v)return;const b=lsnap(e),changed=e.d!==v.d||num(e.amt)!==num(v.a)||e.acct!==v.from||e.to!==v.to||(e.desc||"")!==(v.desc||"").trim();if(!changed)return;
+ e.d=v.d;e.m=lmonthOf(v.d);e.amt=num(v.a);e.acct=v.from;e.to=v.to;e.kind=isCard(v.to)?"Credit card payment":"Transfer";e.desc=(v.desc||"").trim();if(e.rec){e.rec=false;llog(e,"unmatched","Transfer details changed; recheck against your bank statement",b)}e.ver++;e.u=Date.now();llog(e,"edited","",b);save();render()}
 function lfCsv(){ledgerEnsure();const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"',H=["Entry ID","Date","Direction","Amount","Account","To account","Type","Description","Source","Status","Version","Matched"];
  const rows=(S.ledger||[]).slice().sort((a,b)=>(a.d||"")<(b.d||"")?-1:1).map(e=>[e.id,e.d,e.dir==="in"?"In":"Out",e.amt,lname(e.acct),e.to?lname(e.to):"",e.kind,e.desc||"",e.src==="manual"?"Manual":"Automatic",e.st,e.ver,e.rec?"Yes":"No"]);
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([[H].concat(rows).map(r=>r.map(q).join(",")).join("\n")],{type:"text/csv"}));a.download="transactions.csv";document.body.appendChild(a);a.click();a.remove()}
